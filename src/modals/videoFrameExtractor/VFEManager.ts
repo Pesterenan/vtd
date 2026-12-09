@@ -7,6 +7,17 @@ import type { EventBus } from "src/utils/eventBus";
 const PREVIEW_CANVAS_HEIGHT = 432;
 const PREVIEW_CANVAS_WIDTH = 768;
 
+const MIN_CELLS = 10;
+const MAX_CELLS = 60;
+const TARGET_PREVIEW_INTERVAL_SECONDS = 0.5;
+
+function adaptivePreviewGrid(durationSeconds: number): { cols: number; rows: number } {
+  const count = Math.max(MIN_CELLS, Math.min(Math.round(durationSeconds / TARGET_PREVIEW_INTERVAL_SECONDS), MAX_CELLS));
+  const cols = Math.max(MIN_CELLS, Math.min(Math.ceil(Math.sqrt(count)), MAX_CELLS));
+  const rows = Math.max(1, Math.ceil(count / cols));
+  return { cols, rows };
+}
+
 export class VFEManager {
   onSpriteLoaded?: () => void;
   onFrameLoadingChange?: (loading: boolean) => void;
@@ -17,6 +28,7 @@ export class VFEManager {
   private videoMetadata: (IVideoMetadata & { videoRatio?: number }) | null = null;
   private extractBox: ExtractBox | null = null;
   private thumbnailSprite: HTMLImageElement | null = null;
+  private thumbnailGrid = { cols: 10, rows: 10 };
   private thumbnailSpriteCells: IThumbnailSpriteCell[] = [];
   private currentThumbIndex = -1;
   private rafId: number | null = null;
@@ -114,7 +126,6 @@ export class VFEManager {
       filePath: metadata.filePath,
     });
 
-    // Show first frame immediately before generating sprite
     this.onFrameLoadingChange?.(true);
     try {
       const response = await invoke("process_video_frame", {
@@ -132,14 +143,20 @@ export class VFEManager {
       this.onFrameLoadingChange?.(false);
     }
 
-    // Generate sprite in background (non-blocking)
+    const grid = adaptivePreviewGrid(metadata.duration);
     invoke("generate_thumbnail_sprite", {
       filePath: metadata.filePath,
       duration: metadata.duration,
+      cols: grid.cols,
+      rows: grid.rows,
     }).then((response) => {
-      const r = response as { success: boolean; data?: string; message?: string };
-      if (r.success && r.data) {
-        this.loadThumbnailSprite(r.data);
+      const r = response as { success: boolean; data?: { image?: string; cols?: number; rows?: number }; message?: string };
+      if (r.success && r.data && r.data.image) {
+        this.thumbnailGrid = {
+          cols: typeof r.data.cols === "number" ? Math.floor(r.data.cols) : grid.cols,
+          rows: typeof r.data.rows === "number" ? Math.floor(r.data.rows) : grid.rows,
+        };
+        this.loadThumbnailSprite(r.data.image);
       } else {
         console.warn("thumbnail_sprite falhou:", r.message || "sem mensagem");
       }
@@ -284,8 +301,8 @@ export class VFEManager {
     this.thumbnailSprite = new Image();
     this.thumbnailSprite.src = dataUrl;
     this.thumbnailSprite.onload = () => {
-      const cols = 10;
-      const rows = 10;
+      const cols = this.thumbnailGrid.cols;
+      const rows = this.thumbnailGrid.rows;
       if (this.thumbnailSprite) {
         const sw = this.thumbnailSprite.width / cols;
         const sh = this.thumbnailSprite.height / rows;

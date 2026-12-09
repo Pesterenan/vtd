@@ -2,20 +2,26 @@
 
 Tauri 2 desktop app: React 18 + TS frontend (`src/`), Rust backend (`src-tauri/`).
 
+## General rules
+
+- Keep comments minimal: only add them where genuinely non-obvious. 
+- Do NOT add comments about the agent's current process, momentary explanations of how code works, or "why" notes that will rot — they're noise and go stale fast.
+
 ## Commands
 
 - Run `npm run dev` for frontend-only dev (Vite root is `src/`, port 5173).
 - Run `npm run tauri:dev` for full app. Run `npm run build` (`tsc && vite build`) before `npm run tauri:build`.
-- Run `npm run typecheck` (`tsc --noEmit`) and `npm run lint` (`eslint --fix`) after every frontend change.
-- Run `npm run test` (`vitest run`, jsdom, `**/*.test.{ts,tsx}`) after every logic change.
+- Run `npm run typecheck` and `npm run lint` for type checking file warnings/errors and linting.
+- Run `npm run test` (`vitest run`, jsdom, `**/*.test.{ts,tsx}`) if altering/creating tests at the end of implementation.
 - Never edit `src/dist/` (Vite output, also `frontendDist`). Never commit it.
 
 ## Frontend (`src/`)
 
 - Follow existing patterns: `MainWindow` singleton owns app state, `workArea*` owns canvas, `EventBus` (`utils/eventBus.ts`) is the cross-component channel.
 - Put canvas logic in `components/workArea*.ts` + `components/elements/*`; put React UI in `components/*/*.tsx` menus.
-- Add new tools in `components/tools/` extending `abstractTool.ts` and registering in `toolManager.ts`. Add new filters in `filters/` extending `filter.ts` and registering in `filterManager.ts`.
-- Use `invoke()` from `@tauri-apps/api/core` for backend calls; every command returns `CommandResponse<T>` (`{ success, message, data? }`). Always check `success` before using `data`.
+- Add new tools in `components/tools/` extending `abstractTool.ts` and registering in `toolManager.ts`. 
+- Add new filters in `filters/` extending `filter.ts` and registering in `filterManager.ts`.
+- Use `invoke()` from `@tauri-apps/api/core` for backend calls; every command returns `CommandResponse<T>` (`{ success, message, data? }`). Always check `success` before using `data`, use `data` to pass data between layers.
 - Use `import type` for type-only imports (enforced by lint). Never use `any`, `Object`, or bare `{}` (lint errors).
 - Name variables `camelCase`/`UPPER_CASE`, types `PascalCase`, enums `UPPER_CASE`.
 - Listen to Rust menu events via EventBus bridge in `mainWindow.ts` (`request-*`, `menu:*`, `workarea:*`, `copy/paste-to-clipboard`). Emit new backend-driven UI actions the same way; do not call Tauri events directly from menus.

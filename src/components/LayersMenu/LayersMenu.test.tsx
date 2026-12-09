@@ -369,16 +369,9 @@ describe("LayersMenu", () => {
     expect(screen.queryByText("Editar Filtros do Elemento")).not.toBeInTheDocument();
   });
 
-  // Tarefa 15 do `.plans/main/DEVELOPMENT_PLAN.md` (Grupo A, cenário 5):
-  // guardas de regressão para a visibilidade/emissão de "Aplicar Recorte".
-  // `LayersMenu.handleContextMenu` decide `canCrop` consultando
-  // `workarea:getElement:get` e exigindo `instanceof ImageElement` com
-  // `getCroppingBox().isCropped() === true` (`LayersMenu.tsx:360-371`),
-  // renderizando o item apenas nesse caso (`LayersMenu.tsx:528-543`).
   describe("context menu — Aplicar Recorte", () => {
     const ELEMENT_POSITION: Position = { x: 0, y: 0 };
     const IMAGE_SIZE: Size = { width: 300, height: 200 };
-    /** Qualquer deslocamento em relação à caixa original já é um recorte. */
     const CROP_OFFSET = 50;
 
     const renderMenu = (eventBus: EventBus) =>

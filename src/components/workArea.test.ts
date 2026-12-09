@@ -1,14 +1,5 @@
 /**
  * @vitest-environment jsdom
- *
- * Grupos adicionais cobrem as tarefas 11 e 13 de
- * `.plans/main/DEVELOPMENT_PLAN.md`:
- * 11 - independência de instâncias copiadas (Grupo B da spec);
- * 13 - `WorkArea.applyCrop` (Grupo A da spec).
- *
- * jsdom não rasteriza canvas: o contexto 2D vem do mock compartilhado de
- * `vitest.setup.ts`, `toDataURL` é stubbado aqui e `Image` é substituído
- * porque jsdom nunca carrega imagem — sem isso `loadImage` nunca resolve.
  */
 import type { Mock } from "vitest";
 import { ImageElement } from "src/components/elements/imageElement";

@@ -10,6 +10,17 @@
 # is not writable (e.g. restricted/sandboxed environments). `target/` is
 # gitignored. Installed release builds are unaffected (this only applies
 # to processes spawned by cargo).
+#
+# TMP/TEMP are redirected into `target/` because %TMP%/%TEMP% are not
+# writable from cargo-spawned processes in restricted environments. The
+# `ffmpeg-sys-next` build script compiles a generated `check.c` probe and
+# both compilers write temporary files there, so the default location makes
+# the probe fail with MSVC `D8050` ("cannot execute c1.dll") or clang
+# "unable to make temporary file: permission denied". `target/` always
+# exists before build scripts run and is gitignored. `force` is required
+# because cargo only sets `[env]` values that are not already defined.
 [env]
 CC = "clang"
 WEBVIEW2_USER_DATA_FOLDER = { value = "target/webview-data", relative = true }
+TMP = { value = "target", relative = true, force = true }
+TEMP = { value = "target", relative = true, force = true }
