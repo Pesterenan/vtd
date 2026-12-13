@@ -326,7 +326,7 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
       </div>
       <div id="vfe_video-info" className="container ai-c">{videoInfo}</div>
       <div id="sld_video-controls" className="sec_menu-style container ai-c jc-sb">
-        <div id="vfe_seek-buttons" className="container pad-05" style={{ width: "fit-content" }}>
+        <div id="vfe_seek-buttons" className="container pad-05" style={{ width: "fit-content", minWidth: "calc(8 * 2.2rem)" }}>
           {seekButtons.map((btn) => (
             <button key={btn.seek} className="btn-common" data-seek={btn.seek} title={btn.title} onClick={() => seekTo(btn.seek)}>
               {btn.label}

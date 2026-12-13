@@ -1,8 +1,25 @@
 #vfe_main-container {
-  background-color: var(--background-50);
-  padding: 1rem;
+  background-color: var(--background-300);
   height: 100%;
   width: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#vfe_properties-bar {
+  flex-shrink: 0;
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+#vfe_canvas-wrapper {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  border-top: 1px solid var(--background-700);
   position: relative;
 }
 
@@ -12,6 +29,8 @@
   border-radius: var(--border-radius-medium);
   margin-top: 1rem;
   width: 100%;
+  flex-shrink: 0;
+  flex: 0 0 auto;
 }
 
 #sld_video-duration {
@@ -56,14 +75,11 @@
   white-space: nowrap;
 }
 
-#vfe_canvas-wrapper {
-  position: relative;
-  width: fit-content;
-  margin: 0 auto;
-}
-
 #video-canvas {
   display: block;
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  height: auto;
 }
 
 #vfe_loading-overlay {
