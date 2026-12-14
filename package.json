@@ -7,6 +7,7 @@
     "scripts": {
         "build": "tsc && vite build",
         "dev": "vite",
+        "dev:vfe": "vite --port 5174 --open /modals/videoFrameExtractor/video-frame-extractor.html",
         "lint": "eslint --fix --ext .ts,.tsx .",
         "tauri": "tauri",
         "tauri:build": "tauri build",

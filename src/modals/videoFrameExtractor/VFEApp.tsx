@@ -292,8 +292,8 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
   }, [on]);
 
   return (
-    <div id="vfe_main-container" className="container column ai-jc-c">
-      <div id="vfe_properties-bar" className="sec_menu-style">
+    <div id="vfe_main-container">
+      <div id="vfe_properties-bar">
         <h5>Caixa de Extração:</h5>
         <div className="container jc-sb g-05">
           <div className="container ai-c g-05">
@@ -311,13 +311,14 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
               { label: "4:3 (Tradicional)", value: "4:3" },
               { label: "5:7 (Retrato)", value: "5:7" },
               { label: "16:9 (Widescreen)", value: "16:9" },
+              { label: "9:16 (Vertical)", value: "9:16" },
               { label: "21:9 (Cinemascópio)", value: "21:9" },
             ]} value={aspectRatio} onChange={(v) => { setAspectRatio(v); managerRef.current?.setAspectRatio(v); }} />
           </div>
         </div>
       </div>
       <div id="vfe_canvas-wrapper">
-        <canvas ref={canvasRef} id="video-canvas" height="320" width="800" style={{ backgroundColor: "var(--background-300)" }} />
+        <canvas ref={canvasRef} id="video-canvas" height="320" width="800" />
         {isFrameLoading && (
           <div id="vfe_loading-overlay">
             <div className="vfe_spinner" />
@@ -325,7 +326,7 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
         )}
       </div>
       <div id="vfe_video-info" className="container ai-c">{videoInfo}</div>
-      <div id="sld_video-controls" className="sec_menu-style container ai-c jc-sb">
+      <div id="sld_video-controls" className="container ai-c jc-sb">
         <div id="vfe_seek-buttons" className="container pad-05" style={{ width: "fit-content", minWidth: "calc(8 * 2.2rem)" }}>
           {seekButtons.map((btn) => (
             <button key={btn.seek} className="btn-common" data-seek={btn.seek} title={btn.title} onClick={() => seekTo(btn.seek)}>

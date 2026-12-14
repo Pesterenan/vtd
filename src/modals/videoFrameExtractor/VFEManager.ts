@@ -28,14 +28,31 @@ export class VFEManager {
   private videoMetadata: (IVideoMetadata & { videoRatio?: number }) | null = null;
   private extractBox: ExtractBox | null = null;
   private thumbnailSprite: HTMLImageElement | null = null;
+  private format: 'image/png' | 'image/jpeg' = 'image/png';
+  private quality = 1.0;
+  private scale: { x: number; y: number } = { x: 1, y: 1 };
+  private unlistens: Array<() => void> = [];
+  private unsubscribeUpdate?: () => void;
   private thumbnailGrid = { cols: 10, rows: 10 };
   private thumbnailSpriteCells: IThumbnailSpriteCell[] = [];
   private currentThumbIndex = -1;
-  private rafId: number | null = null;
   private eventBus: EventBus;
-  private scale: { x: number; y: number } = { x: 1, y: 1 };
-  private unlistens: Array<() => void> = [];
-  private unsubscribeUpdate: (() => void) | null = null;
+
+  public getFormat(): 'image/png' | 'image/jpeg' {
+    return this.format;
+  }
+
+  public setFormat(format: 'image/png' | 'image/jpeg'): void {
+    this.format = format;
+  }
+
+  public getQuality(): number {
+    return this.quality;
+  }
+
+  public setQuality(quality: number): void {
+    this.quality = quality;
+  }
 
   constructor(canvas: HTMLCanvasElement, eventBus: EventBus) {
     this.eventBus = eventBus;
@@ -267,7 +284,7 @@ export class VFEManager {
     if (toClipboard) {
       this.extract.canvas.toBlob((blob) => {
         if (blob) {
-          const item = new ClipboardItem({ "image/png": blob });
+          const item = new ClipboardItem({ [`${this.format}`]: blob });
           navigator.clipboard.write([item]);
           this.eventBus.emit("alert:add", {
             message: "Frame do v\u00EDdeo copiado para a \u00E1rea de transfer\u00EAncia",
@@ -275,9 +292,9 @@ export class VFEManager {
             type: "success",
           });
         }
-      }, "image/png");
+      }, this.format, this.quality);
     } else {
-      const imageUrl = this.extract.canvas.toDataURL("image/png");
+      const imageUrl = this.extract.canvas.toDataURL(this.format, this.quality);
       this.eventBus.emit("alert:add", {
         message: "Quadro do v\u00EDdeo extra\u00EDdo para o Projeto",
         title: "Quadro Extra\u00EDdo",
@@ -291,7 +308,7 @@ export class VFEManager {
     invoke("cancel_vfe").catch(console.error);
     if (this.unsubscribeUpdate) {
       this.unsubscribeUpdate();
-      this.unsubscribeUpdate = null;
+      this.unsubscribeUpdate = undefined;
     }
     this.unlistens.forEach((fn) => fn());
     this.unlistens = [];

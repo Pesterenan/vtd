@@ -143,7 +143,7 @@ pub async fn create_frame_extractor_window(
         tauri::WebviewUrl::App("modals/videoFrameExtractor/video-frame-extractor.html".into()),
     )
     .inner_size(800.0, 600.0)
-    .resizable(false)
+    .resizable(true)
     .title("Extrator de Quadros de Vídeo")
     .initialization_script(&init_script)
     .build()

@@ -1,36 +1,48 @@
 #vfe_main-container {
-  background-color: var(--background-300);
+  background-color: white;
   height: 100%;
   width: 100%;
   position: relative;
   display: flex;
+  margin: 0;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
 }
 
 #vfe_properties-bar {
+  background: linear-gradient(var(--background-300), var(--background-500));
+  border-bottom: 1px solid var(--background-700);
   flex-shrink: 0;
   flex: 0 0 auto;
+  margin-block: 0;
+  padding: 0.5rem;
+  transition: var(--background-transition);
   width: 100%;
+  z-index: 1;
 }
 
 #vfe_canvas-wrapper {
+  background: var(--background-300);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex: 1 1 auto;
+  height: 100%;
   min-height: 0;
-  width: 100%;
-  border-top: 1px solid var(--background-700);
   position: relative;
+  width: 100%;
 }
 
 #sld_video-controls {
-  background-color: var(--background-200);
-  border: 1px solid var(--background-700);
-  border-radius: var(--border-radius-medium);
-  margin-top: 1rem;
-  width: 100%;
+  background: linear-gradient(var(--background-300), var(--background-500));
+  border-top: 1px solid var(--background-700);
   flex-shrink: 0;
   flex: 0 0 auto;
+  padding: 0.5rem;
+  transition: var(--background-transition);
+  width: 100%;
+  z-index: 1;
 }
 
 #sld_video-duration {
@@ -67,7 +79,6 @@
   width: 100%;
   pointer-events: none;
   background: var(--background-300);
-  border: 1px solid var(--background-700);
   color: var(--text-900);
   padding: 0.25rem 0.5rem;
   border-radius: var(--border-radius-small);
@@ -76,10 +87,10 @@
 }
 
 #video-canvas {
-  display: block;
-  width: 100%;
-  aspect-ratio: 5 / 4;
-  height: auto;
+  display: flex;
+  width: calc(100% - 2rem);
+  margin: 1rem;
+  border: 1px solid black;
 }
 
 #vfe_loading-overlay {
