@@ -10,19 +10,10 @@ import formatFrameIntoTime from "src/utils/formatFrameIntoTime";
 import { VFEManager } from "./VFEManager";
 import type { IVideoMetadata } from "src/types";
 import "./VFEModule.css";
-import { listen } from "@tauri-apps/api/event";
+import { emit, listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
-
-const seekButtons = [
-  { seek: "start", title: "(CTRL+SHIFT+E) retrocede para o começo", label: "|\u25C0" },
-  { seek: "-5s", title: "(CTRL+E) retrocede 5 segundos", label: "\u25C05" },
-  { seek: "-1s", title: "(SHIFT+E) retrocede 1 segundo", label: "\u25C01" },
-  { seek: "-1", title: "(E) retrocede 1 quadro", label: "\u25C0" },
-  { seek: "+1", title: "(R) avança 1 quadro", label: "\u25B6" },
-  { seek: "+1s", title: "(SHIFT+R) avança 1 segundo", label: "1\u25B6" },
-  { seek: "+5s", title: "(CTRL+R) avança 5 segundos", label: "5\u25B6" },
-  { seek: "end", title: "(CTRL+SHIFT+R) avança para o final", label: "\u25B6|" },
-];
+import { VFE_SEEK_BUTTONS, VFE_STRINGS } from "./constants";
 
 const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
   const { on } = useEventBus();
@@ -30,14 +21,17 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const managerRef = useRef<VFEManager | null>(null);
 
-  const seekSliderRef = useRef<HTMLInputElement>(null);
-  const seekIndicatorRef = useRef<HTMLDivElement>(null);
-
   const frameRateRef = useRef(30);
   const totalFramesRef = useRef(100);
+  const frameRef = useRef(0);
 
-  const [videoInfo, setVideoInfo] = useState("");
-  const [durationText, setDurationText] = useState("00:00:00 [00]");
+  const [frame, setFrame] = useState(0);
+  const [totalFrames, setTotalFrames] = useState(100);
+  const [format, setFormat] = useState<"image/png" | "image/jpeg">("image/png");
+  const [quality, setQuality] = useState(100);
+
+  const [videoInfo, setVideoInfo] = useState<string>(VFE_STRINGS.videoInfoDefault);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [posX, setPosX] = useState(0);
   const [posY, setPosY] = useState(0);
   const [boxW, setBoxW] = useState(100);
@@ -50,84 +44,55 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
   const [spriteProgress, setSpriteProgress] = useState(-1);
   const [isFrameLoading, setIsFrameLoading] = useState(false);
 
-  const sliderProgressRef = useRef<HTMLDivElement>(null);
-
-  const updateIndicator = useCallback(() => {
-    const slider = seekSliderRef.current;
-    const indicator = seekIndicatorRef.current;
-    if (!slider || !indicator) return;
-    const frame = Math.round(Number(slider.value));
-    indicator.textContent = formatFrameIntoTime(frame, frameRateRef.current);
-    setDurationText(formatFrameIntoTime(frame, frameRateRef.current));
+  const applyFrame = useCallback((next: number) => {
+    const manager = managerRef.current;
+    if (!manager) return;
+    frameRef.current = next;
+    setFrame(next);
+    const total = totalFramesRef.current;
+    const ratio = total > 1 ? next / (total - 1) : 0;
+    manager.scrubTo(ratio);
+    manager.seekFrame(Math.round(next));
   }, []);
 
   const seekTo = useCallback((seekValue: string) => {
-    const slider = seekSliderRef.current;
-    const manager = managerRef.current;
-    const totalFrames = totalFramesRef.current;
-    if (!slider || !manager) return;
-
-    const minValue = 0;
-    const maxValue = totalFrames - 1;
-    let currentValue = Number(slider.value);
+    const maxValue = totalFramesRef.current - 1;
+    let currentValue = frameRef.current;
 
     if (seekValue === "start") {
-      currentValue = minValue;
+      currentValue = 0;
     } else if (seekValue === "end") {
       currentValue = maxValue;
     } else {
       const isTime = seekValue.endsWith("s");
-      let delta: number;
-      if (isTime) {
-        delta = Number(seekValue.slice(0, -1)) * frameRateRef.current;
-      } else {
-        delta = Number(seekValue);
-      }
+      const delta = isTime
+        ? Number(seekValue.slice(0, -1)) * frameRateRef.current
+        : Number(seekValue);
       currentValue += delta;
     }
 
-    currentValue = clamp(currentValue, minValue, maxValue);
-    slider.value = currentValue.toString();
+    applyFrame(clamp(currentValue, 0, maxValue));
+  }, [applyFrame]);
 
-    const ratio = totalFrames > 1 ? currentValue / (totalFrames - 1) : 0;
-    manager.scrubTo(ratio);
-    updateIndicator();
-    manager.seekFrame(Math.round(currentValue));
-  }, [updateIndicator]);
-
-  const handleSliderInput = useCallback(() => {
-    const manager = managerRef.current;
-    const slider = seekSliderRef.current;
-    const totalFrames = totalFramesRef.current;
-    if (!manager || !slider) return;
-
-    const value = Number(slider.value);
-    const ratio = totalFrames > 1 ? value / (totalFrames - 1) : 0;
-    manager.scrubTo(ratio);
-    updateIndicator();
-  }, [updateIndicator]);
-
-  const handleSliderChange = useCallback(() => {
-    const manager = managerRef.current;
-    const slider = seekSliderRef.current;
-    if (!manager || !slider) return;
-    manager.seekFrame(Math.round(Number(slider.value)));
-  }, []);
+  const handleSliderChange = useCallback((value: number) => {
+    applyFrame(clamp(value, 0, totalFramesRef.current - 1));
+  }, [applyFrame]);
 
   const handleKeyDown = useCallback((evt: KeyboardEvent) => {
-    const slider = seekSliderRef.current;
-    const manager = managerRef.current;
-    const totalFrames = totalFramesRef.current;
-    if (!slider || !manager) return;
+    if (!managerRef.current) return;
 
-    const { code, repeat, shiftKey, ctrlKey } = evt;
+    const { code, shiftKey, ctrlKey } = evt;
     const minValue = 0;
-    const maxValue = totalFrames - 1;
-    let currentValue = Number(slider.value);
+    const maxValue = totalFramesRef.current - 1;
+    let currentValue = frameRef.current;
 
     let handled = false;
 
-    if (code === "KeyE") {
+    if (code === "Space" || code === "ArrowLeft" || code === "ArrowRight") {
+      const step = code === "ArrowLeft" ? -1 : 1;
+      currentValue += shiftKey ? step * frameRateRef.current : step;
+      handled = true;
+    } else if (code === "KeyE") {
       if (ctrlKey && shiftKey) {
         currentValue = minValue;
       } else if (ctrlKey) {
@@ -154,17 +119,8 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
     if (!handled) return;
 
     evt.preventDefault();
-    currentValue = clamp(currentValue, minValue, maxValue);
-    slider.value = currentValue.toString();
-
-    const ratio = totalFrames > 1 ? currentValue / (totalFrames - 1) : 0;
-    manager.scrubTo(ratio);
-    updateIndicator();
-
-    if (!repeat) {
-      manager.seekFrame(Math.round(currentValue));
-    }
-  }, [updateIndicator]);
+    applyFrame(clamp(currentValue, minValue, maxValue));
+  }, [applyFrame]);
 
   useEffect(() => {
     window.addEventListener("keydown", handleKeyDown);
@@ -182,82 +138,104 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
     managerRef.current?.reset(aspectRatio ?? null);
   }, [aspectRatio]);
 
+  const handleRetry = useCallback(() => {
+    setErrorMsg(null);
+    managerRef.current?.seekFrame(frameRef.current);
+  }, []);
+
+  const handlePosXChange = useCallback((value: number) => {
+    setPosX(value);
+    const manager = managerRef.current;
+    const position = manager?.getExtractBoxPosition();
+    const scale = manager?.getScale();
+    if (manager && position && scale) manager.setPosition(Math.round(value / scale.x), position.y);
+  }, []);
+
+  const handlePosYChange = useCallback((value: number) => {
+    setPosY(value);
+    const manager = managerRef.current;
+    const position = manager?.getExtractBoxPosition();
+    const scale = manager?.getScale();
+    if (manager && position && scale) manager.setPosition(position.x, Math.round(value / scale.y));
+  }, []);
+
+  const handleBoxWChange = useCallback((value: number) => {
+    setBoxW(value);
+    const manager = managerRef.current;
+    const size = manager?.getExtractBoxSize();
+    const scale = manager?.getScale();
+    if (manager && size && scale) manager.setSize(Math.round(value / scale.x), size.height);
+  }, []);
+
+  const handleBoxHChange = useCallback((value: number) => {
+    setBoxH(value);
+    const manager = managerRef.current;
+    const size = manager?.getExtractBoxSize();
+    const scale = manager?.getScale();
+    if (manager && size && scale) manager.setSize(size.width, Math.round(value / scale.y));
+  }, []);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const manager = new VFEManager(canvas, parentEventBus);
     manager.onFrameLoadingChange = setIsFrameLoading;
+    manager.onFrameError = setErrorMsg;
+    manager.onSpriteError = setErrorMsg;
     managerRef.current = manager;
 
-    const metadata = (window as unknown as Record<string, unknown>).__videoMetadata as IVideoMetadata | undefined;
-    if (metadata) {
-      totalFramesRef.current = metadata.totalFrames ?? 100;
-      frameRateRef.current = metadata.frameRate;
-      const { width, height } = metadata;
-      const format = metadata.format || "";
+    const applyMetadata = (md: IVideoMetadata) => {
+      totalFramesRef.current = md.totalFrames ?? 100;
+      frameRateRef.current = md.frameRate;
+      const { width, height } = md;
+      const format = md.format || "";
       const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
       const g = gcd(width, height);
       setVideoInfo(
-        `${width} x ${height} px | ${width / g}:${height / g} | ${metadata.frameRate} fps${format ? ` | ${format.toUpperCase()}` : ""}`
+        `${width} x ${height} px | ${width / g}:${height / g} | ${md.frameRate} fps${format ? ` | ${format.toUpperCase()}` : ""}`
       );
 
-      const slider = seekSliderRef.current;
-      if (slider && metadata.totalFrames) {
-        slider.max = (metadata.totalFrames - 1).toString();
-        slider.step = "1";
+      if (md.totalFrames) {
+        totalFramesRef.current = md.totalFrames;
+        setTotalFrames(md.totalFrames);
       }
-
+      frameRef.current = 0;
+      setFrame(0);
       setIsFrameLoading(true);
       setSpriteProgress(0);
-      manager.loadVideo(metadata).then(() => {
+      manager.loadVideo(md).then(() => {
         setMaxX(width);
         setMaxY(height);
         setMaxW(width);
         setMaxH(height);
       });
-    }
+    };
 
-    const progressInterval = setInterval(async () => {
+    const metadata = (window as unknown as Record<string, unknown>).__videoMetadata as IVideoMetadata | undefined;
+    if (metadata) applyMetadata(metadata);
+
+    let progressInterval: ReturnType<typeof setInterval> | undefined;
+    const stopProgressPolling = () => {
+      if (progressInterval !== undefined) {
+        clearInterval(progressInterval);
+        progressInterval = undefined;
+      }
+    };
+    progressInterval = setInterval(async () => {
       try {
         const p = await invoke<number>("get_sprite_progress");
         setSpriteProgress(p);
+        if (p >= 1) stopProgressPolling();
       } catch { void 0; }
     }, 200);
 
     const unlistenMetaPromise = listen<IVideoMetadata>("vfe:video-metadata", (event) => {
-      const md = event.payload;
-      totalFramesRef.current = md.totalFrames ?? 100;
-      frameRateRef.current = md.frameRate;
-      const { width: w, height: h } = md;
-      const fmt = md.format || "";
-      const gcd2 = (a: number, b: number): number => (b ? gcd2(b, a % b) : a);
-      const g2 = gcd2(w, h);
-      setVideoInfo(
-        `${w} x ${h} px | ${w / g2}:${h / g2} | ${md.frameRate} fps${fmt ? ` | ${fmt.toUpperCase()}` : ""}`
-      );
-
-      const sld = seekSliderRef.current;
-      if (sld && md.totalFrames) {
-        sld.max = (md.totalFrames - 1).toString();
-        sld.step = "1";
-        sld.value = "0";
-      }
-      const indicator = seekIndicatorRef.current;
-      if (indicator) indicator.textContent = "00:00:00 [00]";
-      setDurationText("00:00:00 [00]");
-      setIsFrameLoading(true);
-      setSpriteProgress(0);
-      manager.loadVideo(md).then(() => {
-        setMaxX(w);
-        setMaxY(h);
-        setMaxW(w);
-        setMaxH(h);
-      });
+      applyMetadata(event.payload);
     });
 
     return () => {
-      clearInterval(progressInterval);
+      stopProgressPolling();
       manager.destroy();
       managerRef.current = null;
       setSpriteProgress(-1);
@@ -267,17 +245,6 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
   }, [parentEventBus]);
 
 
-
-  useEffect(() => {
-    const slider = seekSliderRef.current;
-    if (!slider) return;
-    slider.addEventListener("input", handleSliderInput);
-    slider.addEventListener("change", handleSliderChange);
-    return () => {
-      slider.removeEventListener("input", handleSliderInput);
-      slider.removeEventListener("change", handleSliderChange);
-    };
-  }, [handleSliderInput, handleSliderChange]);
 
   useEffect(() => {
     const unsub1 = on("vfe:extractbox:update", (payload) => {
@@ -294,18 +261,22 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
   return (
     <div id="vfe_main-container">
       <div id="vfe_properties-bar">
-        <h5>Caixa de Extração:</h5>
-        <div className="container jc-sb g-05">
+        <div id="vfe_format-controls" className="container bd-r g-05">
+          <h5>{VFE_STRINGS.titleFormatExtraction}</h5>
           <div className="container ai-c g-05">
-            <SliderControl id="vfe_x-pos" label="X" min={0} max={maxX} step={1} value={posX} onChange={(v) => { setPosX(v); const p = managerRef.current?.getExtractBoxPosition(); if (p) { const s = managerRef.current?.getScale(); if (s) managerRef.current?.setPosition(Math.round(v / s.x), p.y); } }} includeSlider={false} />
-            <SliderControl id="vfe_y-pos" label="Y" min={0} max={maxY} step={1} value={posY} onChange={(v) => { setPosY(v); const p = managerRef.current?.getExtractBoxPosition(); if (p) { const s = managerRef.current?.getScale(); if (s) managerRef.current?.setPosition(p.x, Math.round(v / s.y)); } }} includeSlider={false} />
-            <SliderControl id="vfe_width" label="W" min={10} max={maxW} step={1} value={boxW} onChange={(v) => { setBoxW(v); const s = managerRef.current?.getExtractBoxSize(); if (s) { const scale = managerRef.current?.getScale(); if (scale) managerRef.current?.setSize(Math.round(v / scale.x), s.height); } }} includeSlider={false} />
-            <SliderControl id="vfe_height" label="H" min={10} max={maxH} step={1} value={boxH} onChange={(v) => { setBoxH(v); const s = managerRef.current?.getExtractBoxSize(); if (s) { const scale = managerRef.current?.getScale(); if (scale) managerRef.current?.setSize(s.width, Math.round(v / scale.y)); } }} includeSlider={false} />
+            <SelectInput id="vfe_format" label={VFE_STRINGS.labelFormat} options={[
+              { label: "PNG", value: "image/png" },
+              { label: "JPEG", value: "image/jpeg" },
+            ]} value={format} onChange={(v) => { const f = v as "image/png" | "image/jpeg"; setFormat(f); managerRef.current?.setFormat(f); }} />
+            <SliderControl id="vfe_quality" label={VFE_STRINGS.labelQuality} min={0} max={100} step={1} value={quality} onChange={(v) => { setQuality(v); managerRef.current?.setQuality(v / 100); }} />
+            <button id="vfe_btn-extract" className="btn-common-wide" onClick={() => { void emit("vfe:extract-frame"); }}>{VFE_STRINGS.buttonExtract}</button>
+            <button id="vfe_btn-copy" className="btn-common-wide" onClick={() => { void emit("vfe:copy-frame"); }}>{VFE_STRINGS.buttonCopy}</button>
           </div>
-          <div className="container g-05">
-            <button id="vfe_btn-swap" className="btn-common" title="Inverter largura e altura" onClick={handleSwap}>&#x21C4;</button>
-            <button id="vfe_btn-reset" className="btn-common" title="Redefinir caixa de extração" onClick={handleReset}>&#x27F2;</button>
-            <SelectInput id="vfe_aspect-ratio" label="Proporção" options={[
+        </div>
+        <div id="vfe_box-controls" className="container g-05">
+          <h5>{VFE_STRINGS.titleExtractBox}</h5>
+          <div className="container ai-c g-05">
+            <SelectInput id="vfe_aspect-ratio" label={VFE_STRINGS.labelAspectRatio} options={[
               { label: "Personalizado", value: "custom" },
               { label: "1:1 (Quadrado)", value: "1:1" },
               { label: "4:3 (Tradicional)", value: "4:3" },
@@ -314,6 +285,18 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
               { label: "9:16 (Vertical)", value: "9:16" },
               { label: "21:9 (Cinemascópio)", value: "21:9" },
             ]} value={aspectRatio} onChange={(v) => { setAspectRatio(v); managerRef.current?.setAspectRatio(v); }} />
+            <div className="container g-05">
+              <button id="vfe_btn-swap" className="btn-common" title={VFE_STRINGS.titleSwapBox} onClick={handleSwap}>&#x21C4;</button>
+              <button id="vfe_btn-reset" className="btn-common" title={VFE_STRINGS.titleResetBox} onClick={handleReset}>&#x27F2;</button>
+            </div>
+          </div>
+          <div className="container jc-sb g-05">
+          <div className="container ai-c g-05">
+            <SliderControl id="vfe_x-pos" label="X" min={0} max={maxX} step={1} value={posX} onChange={handlePosXChange} includeSlider={false} />
+            <SliderControl id="vfe_y-pos" label="Y" min={0} max={maxY} step={1} value={posY} onChange={handlePosYChange} includeSlider={false} />
+            <SliderControl id="vfe_width" label="W" min={10} max={maxW} step={1} value={boxW} onChange={handleBoxWChange} includeSlider={false} />
+            <SliderControl id="vfe_height" label="H" min={10} max={maxH} step={1} value={boxH} onChange={handleBoxHChange} includeSlider={false} />
+          </div>
           </div>
         </div>
       </div>
@@ -324,31 +307,32 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
             <div className="vfe_spinner" />
           </div>
         )}
-      </div>
-      <div id="vfe_video-info" className="container ai-c">{videoInfo}</div>
-      <div id="sld_video-controls" className="container ai-c jc-sb">
-        <div id="vfe_seek-buttons" className="container pad-05" style={{ width: "fit-content", minWidth: "calc(8 * 2.2rem)" }}>
-          {seekButtons.map((btn) => (
-            <button key={btn.seek} className="btn-common" data-seek={btn.seek} title={btn.title} onClick={() => seekTo(btn.seek)}>
-              {btn.label}
+        {errorMsg && (
+          <div id="vfe_error-banner" role="alert">
+            <span>{errorMsg}</span>
+            <button id="vfe_btn-retry" className="btn-common" onClick={handleRetry}>
+              {VFE_STRINGS.buttonRetry}
             </button>
-          ))}
+          </div>
+        )}
+      </div>
+      <div id="sld_video-controls" className="container ai-c jc-sb">
+        <div id="vfe_seek-group" className="container">
+          <div id="vfe_video-info" className="container ai-c">{videoInfo}</div>
+          <div id="vfe_seek-buttons" className="container pad-05" style={{ width: "fit-content", minWidth: "calc(8 * 2.2rem)" }}>
+            {VFE_SEEK_BUTTONS.map((btn: { seek: string, title: string, label: string }) => (
+              <button key={btn.seek} className="btn-common" data-seek={btn.seek} title={btn.title} onClick={() => seekTo(btn.seek)}>
+                {btn.label}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="container pad-05" style={{ width: "100%" }}>
           <div id="vfe_slider-wrapper">
-            <input
-              ref={seekSliderRef}
-              id="sld_video-duration"
-              min="0"
-              max="100"
-              step="1"
-              type="range"
-              defaultValue="0"
-            />
+            <SliderControl id="sld_video-duration" label="" min={0} max={Math.max(totalFrames - 1, 0)} step={1} value={frame} onChange={handleSliderChange} includeSlider hideInput />
             {spriteProgress >= 0 && spriteProgress < 1 && (
               <div id="vfe_sprite-progress-bar">
                 <div
-                  ref={sliderProgressRef}
                   id="vfe_sprite-progress-fill"
                   style={{ width: `${spriteProgress * 100}%` }}
                 />
@@ -357,10 +341,14 @@ const VFEContent = ({ eventBus: parentEventBus }: { eventBus: EventBus }) => {
           </div>
         </div>
         <div className="container pad-05" style={{ width: "fit-content" }}>
-          <div ref={seekIndicatorRef} id="vfe_video-duration-indicator">{durationText}</div>
+          <div id="vfe_video-duration-indicator" title={`frame ${frame}`}>{formatFrameIntoTime(frame, frameRateRef.current)}</div>
+        </div>
+        <div id="vfe_footer-buttons" className="container ai-c g-05">
+          <button id="vfe_btn-close" className="btn-common-wide" onClick={() => { void getCurrentWindow().close(); }}>{VFE_STRINGS.buttonClose}</button>
+          <button id="vfe_btn-shortcuts" className="btn-common" title={VFE_STRINGS.shortcutsHint}>?</button>
         </div>
       </div>
-    </div>
+      </div>
   );
 };
 

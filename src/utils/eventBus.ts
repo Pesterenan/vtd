@@ -357,15 +357,6 @@ export interface EventBusMap {
     payload: { position: Position; size: Size };
     result: unknown;
   };
-  "vfe:metadata-loaded": {
-    payload: {
-      info: string;
-      totalFrames: number;
-      frameRate: number;
-      filePath: string;
-    };
-    result: unknown;
-  };
   "colorPicker:open": {
     payload: {
       anchor: HTMLElement;
