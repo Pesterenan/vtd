@@ -1,0 +1,27 @@
+.headerElevated {
+  background-color: var(--secondary-400);
+  --header-border: calc(var(--border-radius-medium) - var(--border-radius-small));
+  border-radius: var(--header-border) var(--header-border) 0 0;
+}
+
+.headerTitle {
+  align-items: center;
+  padding: 0.25rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.headerTitleText {
+  border: none;
+  margin: 0;
+}
+
+.headerIcon {
+  background: linear-gradient(to bottom right, var(--accent-500) 40%, var(--accent-700));
+  flex: 0 0 auto;
+  height: 1rem;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: cover;
+  width: 1rem;
+}
