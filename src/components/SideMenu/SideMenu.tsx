@@ -9,7 +9,6 @@ const SideMenu = ({ children }: SideMenuProps) => {
   return (
     <div className={styles.sideColumn}>
       <Layout
-        variant="modal"
         body={
           <div className={styles.sideMenu}>
             {children}

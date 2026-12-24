@@ -3,12 +3,12 @@
   border-radius: var(--border-radius-small);
   display: flex;
   flex-direction: column-reverse;
-  width: 100%;
+  width: auto;
   max-height: 12rem;
   min-height: 9rem;
   overflow: hidden;
   overflow-y: auto;
-  padding: 1rem 0 0.25rem 0;
+  padding: 0rem;
   list-style: none;
 }
 
