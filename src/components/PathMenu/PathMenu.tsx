@@ -8,6 +8,8 @@ import CheckboxInput from "../CheckboxInput/CheckboxInput";
 import ColorPicker from "../ColorPicker/ColorPicker";
 import SliderControl from "../SliderControl/SliderControl";
 import SelectInput from "../SelectInput/SelectInput";
+import Layout from "../Layout/Layout";
+import LayoutTitle from "../LayoutTitle/LayoutTitle";
 import type { ISelectOption, Point } from "../types";
 
 interface PathMenuState {
@@ -140,89 +142,94 @@ const PathMenu = () => {
   const isDisabled = disabled || !selected;
 
   return (
-    <section className={styles.section} aria-disabled={isDisabled}>
-      <h5>Path:</h5>
-      <div className={styles.row}>
-        <CheckboxInput
-          id={"path-fill"}
-          label={"Preenchimento"}
-          checked={pathProps.hasFill}
-          disabled={isDisabled}
-          onChange={handleToggleFill}
-        />
-        <ColorPicker
-          id={"path-fill-color"}
-          label={"Cor"}
-          value={pathProps.fillColor}
-          disabled={isDisabled || !pathProps.hasFill}
-          onChange={handleChangeFillColor}
-        />
-      </div>
-      <div className={styles.row}>
-        <CheckboxInput
-          id={"path-stroke"}
-          label={"Contorno"}
-          checked={pathProps.hasStroke}
-          disabled={isDisabled}
-          onChange={handleToggleStroke}
-        />
-        <ColorPicker
-          id={"path-stroke-color"}
-          label={"Cor"}
-          value={pathProps.strokeColor}
+    <Layout
+      variant="modal"
+      header={<LayoutTitle title="Path:" background="elevated" />}
+      body={
+        <>
+        <div className={styles.row}>
+          <CheckboxInput
+            id={"path-fill"}
+            label={"Preenchimento"}
+            checked={pathProps.hasFill}
+            disabled={isDisabled}
+            onChange={handleToggleFill}
+          />
+          <ColorPicker
+            id={"path-fill-color"}
+            label={"Cor"}
+            value={pathProps.fillColor}
+            disabled={isDisabled || !pathProps.hasFill}
+            onChange={handleChangeFillColor}
+          />
+        </div>
+        <div className={styles.row}>
+          <CheckboxInput
+            id={"path-stroke"}
+            label={"Contorno"}
+            checked={pathProps.hasStroke}
+            disabled={isDisabled}
+            onChange={handleToggleStroke}
+          />
+          <ColorPicker
+            id={"path-stroke-color"}
+            label={"Cor"}
+            value={pathProps.strokeColor}
+            disabled={isDisabled || !pathProps.hasStroke}
+            onChange={handleChangeStrokeColor}
+          />
+        </div>
+        <SliderControl
+          id={"path-stroke-width"}
           disabled={isDisabled || !pathProps.hasStroke}
-          onChange={handleChangeStrokeColor}
+          label={"Espessura"}
+          min={1}
+          max={128}
+          step={1}
+          value={pathProps.strokeWidth}
+          onChange={handleChangeStrokeWidth}
         />
-      </div>
-      <SliderControl
-        id={"path-stroke-width"}
-        disabled={isDisabled || !pathProps.hasStroke}
-        label={"Espessura"}
-        min={1}
-        max={128}
-        step={1}
-        value={pathProps.strokeWidth}
-        onChange={handleChangeStrokeWidth}
-      />
-      <SelectInput
-        id={"path-line-cap"}
-        label={"Extremidade"}
-        options={LINE_CAP_OPTIONS}
-        value={pathProps.lineCap}
-        disabled={isDisabled || !pathProps.hasStroke}
-        onChange={handleChangeLineCap}
-      />
-      <SelectInput
-        id={"path-line-join"}
-        label={"Junção"}
-        options={LINE_JOIN_OPTIONS}
-        value={pathProps.lineJoin}
-        disabled={isDisabled || !pathProps.hasStroke}
-        onChange={handleChangeLineJoin}
-      />
-      <SelectInput
-        id={"path-line-dash"}
-        label={"Tracejado"}
-        options={LINE_DASH_OPTIONS}
-        value={pathProps.lineDash}
-        disabled={isDisabled || !pathProps.hasStroke}
-        onChange={handleChangeLineDash}
-      />
-      <SliderControl
-        id={"path-miter-limit"}
-        disabled={isDisabled || !pathProps.hasStroke || pathProps.lineJoin !== "miter"}
-        label={"Limite do Miter"}
-        min={1}
-        max={40}
-        step={1}
-        value={pathProps.miterLimit}
-        onChange={handleChangeMiterLimit}
-      />
-      <span>
-        Status: {pathProps.isClosed ? "Polígono fechado" : "Polilinha aberta"} (
-        {pathProps.points.length} pontos)
-      </span>
-    </section>
+        <SelectInput
+          id={"path-line-cap"}
+          label={"Extremidade"}
+          options={LINE_CAP_OPTIONS}
+          value={pathProps.lineCap}
+          disabled={isDisabled || !pathProps.hasStroke}
+          onChange={handleChangeLineCap}
+        />
+        <SelectInput
+          id={"path-line-join"}
+          label={"Junção"}
+          options={LINE_JOIN_OPTIONS}
+          value={pathProps.lineJoin}
+          disabled={isDisabled || !pathProps.hasStroke}
+          onChange={handleChangeLineJoin}
+        />
+        <SelectInput
+          id={"path-line-dash"}
+          label={"Tracejado"}
+          options={LINE_DASH_OPTIONS}
+          value={pathProps.lineDash}
+          disabled={isDisabled || !pathProps.hasStroke}
+          onChange={handleChangeLineDash}
+        />
+        <SliderControl
+          id={"path-miter-limit"}
+          disabled={isDisabled || !pathProps.hasStroke || pathProps.lineJoin !== "miter"}
+          label={"Limite do Miter"}
+          min={1}
+          max={40}
+          step={1}
+          value={pathProps.miterLimit}
+          onChange={handleChangeMiterLimit}
+        />
+        <span>
+          Status: {pathProps.isClosed ? "Polígono fechado" : "Polilinha aberta"} (
+          {pathProps.points.length} pontos)
+        </span>
+        </>
+      }
+    />
   );
 };
 
