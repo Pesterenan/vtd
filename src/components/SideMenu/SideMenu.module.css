@@ -1,6 +1,12 @@
+.sideColumn {
+  flex: 0 0 330px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  width: 330px;
+}
+
 .sideMenu {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  width: 330px;
 }

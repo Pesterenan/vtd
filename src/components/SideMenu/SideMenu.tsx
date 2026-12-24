@@ -7,14 +7,16 @@ interface SideMenuProps {
 
 const SideMenu = ({ children }: SideMenuProps) => {
   return (
-    <Layout
-      variant="modal"
-      body={
-        <div className={styles.sideMenu}>
-          {children}
-        </div>
-      }
-    />
+    <div className={styles.sideColumn}>
+      <Layout
+        variant="modal"
+        body={
+          <div className={styles.sideMenu}>
+            {children}
+          </div>
+        }
+      />
+    </div>
   );
 }
 
