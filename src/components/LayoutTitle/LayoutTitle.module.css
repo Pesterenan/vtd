@@ -1,3 +1,10 @@
+.header {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
 .headerElevated {
   background-color: var(--secondary-400);
   --header-border: calc(var(--border-radius-medium) - var(--border-radius-small));
@@ -6,6 +13,7 @@
 
 .headerTitle {
   align-items: center;
+  flex: 1 1 auto;
   padding: 0.25rem;
   display: flex;
   gap: 0.5rem;

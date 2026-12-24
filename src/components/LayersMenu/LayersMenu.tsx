@@ -460,34 +460,6 @@ const LayersMenu = () => {
               });
             })}
           </ul>
-          <div className={styles.buttons}>
-            <button
-              id="btn_add-group"
-              className={styles.iconBtn}
-              title="Adicionar Grupo"
-              onClick={handleAddNewGroup}
-            >
-              <span
-                className={styles.iconBtnIcon}
-                style={
-                  { "--icon-url": `url("${GroupIcon}")` } as React.CSSProperties
-                }
-              />
-            </button>
-            <button
-              id="btn_delete-layer"
-              className={styles.iconBtn}
-              title="Deletar Camada"
-              onClick={handleDeleteLayer}
-            >
-              <span
-                className={styles.iconBtnIcon}
-                style={
-                  { "--icon-url": `url("${TrashIcon}")` } as React.CSSProperties
-                }
-              />
-            </button>
-          </div>
           {contextMenu && (
             <div
               ref={contextMenuRef}
@@ -561,6 +533,36 @@ const LayersMenu = () => {
             </div>
           )}
         </>
+      }
+      footer={
+        <div className={styles.buttons}>
+          <button
+            id="btn_add-group"
+            className={styles.iconBtn}
+            title="Adicionar Grupo"
+            onClick={handleAddNewGroup}
+          >
+            <span
+              className={styles.iconBtnIcon}
+              style={
+                { "--icon-url": `url("${GroupIcon}")` } as React.CSSProperties
+              }
+            />
+          </button>
+          <button
+            id="btn_delete-layer"
+            className={styles.iconBtn}
+            title="Deletar Camada"
+            onClick={handleDeleteLayer}
+          >
+            <span
+              className={styles.iconBtnIcon}
+              style={
+                { "--icon-url": `url("${TrashIcon}")` } as React.CSSProperties
+              }
+            />
+          </button>
+        </div>
       }
     />
   );
