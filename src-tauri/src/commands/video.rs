@@ -42,6 +42,15 @@ pub struct VideoMetadata {
     pub width: i64,
 }
 
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThumbnailSpriteResponse {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    pub cols: Option<usize>,
+    pub rows: Option<usize>,
+}
+
 fn copy_frame_rgba(frame: &ffmpeg_next::frame::Video) -> Result<image::RgbaImage, String> {
     let width = frame.width() as usize;
     let height = frame.height() as usize;
@@ -340,12 +349,17 @@ pub async fn process_video_frame(file_path: String, time_in_seconds: f64) -> Com
 }
 
 #[tauri::command]
-pub async fn generate_thumbnail_sprite(file_path: String, duration: f64) -> CommandResponse<String> {
+pub async fn generate_thumbnail_sprite(
+    file_path: String,
+    duration: f64,
+    cols: Option<usize>,
+    rows: Option<usize>,
+) -> CommandResponse<ThumbnailSpriteResponse> {
     ffmpeg_next::init().unwrap_or(());
 
     VFE_SPRITE_PROGRESS.store(0, Ordering::SeqCst);
 
-    let result = std::thread::spawn(move || -> Result<String, String> {
+    let result = std::thread::spawn(move || -> Result<ThumbnailSpriteResponse, String> {
         let t_start = std::time::Instant::now();
 
         let mut ictx = ffmpeg_next::format::input(&std::path::Path::new(&file_path))
@@ -363,13 +377,22 @@ pub async fn generate_thumbnail_sprite(file_path: String, duration: f64) -> Comm
         let mut decoder = context.decoder().video()
             .map_err(|e| format!("Erro ao criar decoder: {}", e))?;
 
-        let cols = 10usize;
-        let rows = 10usize;
+        let cols = match cols {
+            Some(c) => c,
+            None => {
+                let density = (duration as f64).sqrt().ceil() as usize;
+                density.max(10).min(60)
+            }
+        };
+        let rows = match rows {
+            Some(r) => r,
+            None => cols,
+        };
         let count = cols * rows;
         let interval = duration / count as f64;
         let thumb_width = 192u32;
 
-        println!("generate_thumbnail_sprite: {} frames, interval={}s, video={}s", count, interval, duration);
+        println!("generate_thumbnail_sprite: {} frames, interval={}s, video={}s (cols={}, rows={})", count, interval, duration, cols, rows);
 
         let targets: Vec<(i64, usize)> = (0..count)
             .map(|i| {
@@ -383,7 +406,6 @@ pub async fn generate_thumbnail_sprite(file_path: String, duration: f64) -> Comm
             })
             .collect();
 
-        // --- Phase 1: try fast forward seeks ---
         let mut thumbnails: Vec<Option<image::RgbaImage>> = (0..count).map(|_| None).collect();
         let mut fallback_size: Option<(u32, u32)> = None;
         let mut use_sequential = false;
@@ -414,7 +436,6 @@ pub async fn generate_thumbnail_sprite(file_path: String, duration: f64) -> Comm
             }
         }
 
-        // --- Phase 2: if forward failed, do sequential pass ---
         if use_sequential {
             println!("  iniciando passagem sequencial...");
             thumbnails = (0..count).map(|_| None).collect();
@@ -488,7 +509,6 @@ pub async fn generate_thumbnail_sprite(file_path: String, duration: f64) -> Comm
             println!("  passagem sequencial concluída: {} pacotes em {:?}", packets_total, t_start.elapsed());
         }
 
-        // --- Build grid ---
         let (cell_w, cell_h) = fallback_size.unwrap_or((thumb_width, (thumb_width as f64 * 0.5625).round() as u32));
         let grid_w = cell_w * cols as u32;
         let grid_h = cell_h * rows as u32;
@@ -520,14 +540,18 @@ pub async fn generate_thumbnail_sprite(file_path: String, duration: f64) -> Comm
         println!("generate_thumbnail_sprite total={:?}", t_start.elapsed());
         VFE_SPRITE_PROGRESS.store(100, Ordering::Relaxed);
 
-        Ok(format!("data:image/jpeg;base64,{}", b64))
+        Ok(ThumbnailSpriteResponse {
+            image: Some(format!("data:image/jpeg;base64,{}", b64)),
+            cols: Some(cols),
+            rows: Some(rows),
+        })
     }).join().map_err(|_| "Erro interno ao gerar sprite.".to_string());
 
     match result {
-        Ok(Ok(data_url)) => CommandResponse {
+        Ok(Ok(resp)) => CommandResponse {
             success: true,
             message: "Sprite de miniaturas gerado com sucesso.".to_string(),
-            data: Some(data_url),
+            data: Some(resp),
         },
         Ok(Err(e)) => CommandResponse {
             success: false,

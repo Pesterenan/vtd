@@ -4,6 +4,8 @@ import ColorPicker from "../ColorPicker/ColorPicker";
 import { useEventBus } from "src/hooks/useEventBus";
 import { TextElement } from "../elements/textElement";
 import SliderControl from "../SliderControl/SliderControl";
+import Layout from "../Layout/Layout";
+import LayoutTitle from "../LayoutTitle/LayoutTitle";
 
 import IconAlignCenter from "src/assets/icons/alignCenter.svg";
 import IconAlignLeft from "src/assets/icons/alignLeft.svg";
@@ -286,157 +288,163 @@ const TextMenu = () => {
   const isDisabled = disabled || !selected;
 
   return (
-    <section className={styles.section}>
-      <div className={styles.titleRow}>
-        <h5>Texto:</h5>
-        <div className={styles.titleActions}>
-          <button
-            id="btn_accept-text-changes"
-            className={styles.acceptBtn}
-            onClick={() => emit("edit:acceptTextChange")}
-            disabled={isDisabled}
-            title="Aceitar (CTRL+Enter)"
-          >
-            ✓
-          </button>
-          <button
-            id="btn_decline-text-changes"
-            className={styles.declineBtn}
-            onClick={() => emit("edit:declineTextChange")}
-            disabled={isDisabled}
-            title="Descartar (Esc)"
-          >
-            ✗
-          </button>
-        </div>
-      </div>
-      <div className={styles.row}>
-        <textarea
-          id="inp_text-input"
-          className={styles.textarea}
-          onChange={handleTextChange}
-          onKeyDown={handleTextKeyDown}
-          value={textProps.content}
-          disabled={isDisabled}
-        />
-      </div>
-      <div className={styles.row}>
-        <label htmlFor="font-select">Fonte:</label>
-        <select
-          id="font-select"
-          className={styles.select}
-          disabled={isDisabled}
-        >
-          <option value="" />
-        </select>
-      </div>
-      <div id="div_font-size-line-height" className={styles.row}>
-        <SliderControl
-          id="font-size-control"
-          label="Tamanho"
-          min={1}
-          max={250}
-          step={1}
-          value={textProps.fontSize}
-          onChange={handleFontSizeChange}
-          disabled={isDisabled}
-        />
-        <SliderControl
-          id="line-height-control"
-          label="Espaçamento"
-          min={0.1}
-          max={10}
-          step={0.1}
-          value={textProps.lineHeight}
-          onChange={handleLineHeightChange}
-          disabled={isDisabled}
-        />
-      </div>
-      <div className={styles.row}>
-        <div id="div_fill-color" className={styles.group}>
-          <input
-            id="chk_stroke"
-            type="checkbox"
-            checked={textProps.hasStroke}
-            onChange={handleHasStrokeChange}
-            disabled={isDisabled}
-          />
-          <ColorPicker
-            id="stroke-color"
-            label="Contorno"
-            value={textProps.strokeColor}
-            disabled={isDisabled || !textProps.hasStroke}
-            onChange={handleStrokeColorChange}
-          />
-          <input
-            id="chk_fill"
-            type="checkbox"
-            checked={textProps.hasFill}
-            onChange={handleHasFillChange}
-            disabled={isDisabled}
-          />
-          <ColorPicker
-            id="fill-color"
-            label="Preench."
-            value={textProps.fillColor}
-            disabled={isDisabled || !textProps.hasFill}
-            onChange={handleFillColorChange}
-          />
-        </div>
-      </div>
-      <div className={styles.row}>
-        <div id="div_stroke-color" className={styles.group}>
-          <SliderControl
-            id="stroke-width-control"
-            label="Espessura"
-            min={1}
-            max={128}
-            step={1}
-            value={textProps.strokeWidth}
-            onChange={handleStrokeWidthChange}
-            disabled={isDisabled}
-          />
-          <span>Linha:</span>
-          <div id="font-style-container" className={styles.radioGroup}>
-            {FONT_STYLE_OPTIONS.map((opt) => (
-              <IconRadio
-                key={opt.value}
-                option={opt}
-                name="font-style"
-                checked={textProps.fontStyle === opt.value}
-                onChange={handleFontStyleChange(opt.value)}
-              />
-            ))}
+    <Layout
+      variant="modal"
+      header={
+        <LayoutTitle title="Texto:" background="elevated">
+          <div className={styles.titleActions}>
+            <button
+              id="btn_accept-text-changes"
+              className={styles.acceptBtn}
+              onClick={() => emit("edit:acceptTextChange")}
+              disabled={isDisabled}
+              title="Aceitar (CTRL+Enter)"
+            >
+              ✓
+            </button>
+            <button
+              id="btn_decline-text-changes"
+              className={styles.declineBtn}
+              onClick={() => emit("edit:declineTextChange")}
+              disabled={isDisabled}
+              title="Descartar (Esc)"
+            >
+              ✗
+            </button>
           </div>
-        </div>
-      </div>
-      <div className={styles.row}>
-        <span>Alinh.:</span>
-        <div id="text-align-container" className={styles.radioGroup}>
-          {TEXT_ALIGN_OPTIONS.map((opt) => (
-            <IconRadio
-              key={opt.value}
-              option={opt}
-              name="text-align"
-              checked={textProps.textAlign === opt.value}
-              onChange={handleTextAlignChange(opt.value)}
+        </LayoutTitle>
+      }
+      body={
+        <>
+          <div className={styles.row}>
+            <textarea
+              id="inp_text-input"
+              className={styles.textarea}
+              onChange={handleTextChange}
+              onKeyDown={handleTextKeyDown}
+              value={textProps.content}
+              disabled={isDisabled}
             />
-          ))}
-        </div>
-        <span>Estilo:</span>
-        <div id="font-weight-container" className={styles.radioGroup}>
-          {FONT_WEIGHT_OPTIONS.map((opt) => (
-            <IconRadio
-              key={opt.value}
-              option={opt}
-              name="font-weight"
-              checked={textProps.fontWeight === opt.value}
-              onChange={handleFontWeightChange(opt.value)}
+          </div>
+          <div className={styles.row}>
+            <label htmlFor="font-select">Fonte:</label>
+            <select
+              id="font-select"
+              className={styles.select}
+              disabled={isDisabled}
+            >
+              <option value="" />
+            </select>
+          </div>
+          <div id="div_font-size-line-height" className={styles.row}>
+            <SliderControl
+              id="font-size-control"
+              label="Tamanho"
+              min={1}
+              max={250}
+              step={1}
+              value={textProps.fontSize}
+              onChange={handleFontSizeChange}
+              disabled={isDisabled}
             />
-          ))}
-        </div>
-      </div>
-    </section>
+            <SliderControl
+              id="line-height-control"
+              label="Espaçamento"
+              min={0.1}
+              max={10}
+              step={0.1}
+              value={textProps.lineHeight}
+              onChange={handleLineHeightChange}
+              disabled={isDisabled}
+            />
+          </div>
+          <div className={styles.row}>
+            <div id="div_fill-color" className={styles.group}>
+              <input
+                id="chk_stroke"
+                type="checkbox"
+                checked={textProps.hasStroke}
+                onChange={handleHasStrokeChange}
+                disabled={isDisabled}
+              />
+              <ColorPicker
+                id="stroke-color"
+                label="Contorno"
+                value={textProps.strokeColor}
+                disabled={isDisabled || !textProps.hasStroke}
+                onChange={handleStrokeColorChange}
+              />
+              <input
+                id="chk_fill"
+                type="checkbox"
+                checked={textProps.hasFill}
+                onChange={handleHasFillChange}
+                disabled={isDisabled}
+              />
+              <ColorPicker
+                id="fill-color"
+                label="Preench."
+                value={textProps.fillColor}
+                disabled={isDisabled || !textProps.hasFill}
+                onChange={handleFillColorChange}
+              />
+            </div>
+          </div>
+          <div className={styles.row}>
+            <div id="div_stroke-color" className={styles.group}>
+              <SliderControl
+                id="stroke-width-control"
+                label="Espessura"
+                min={1}
+                max={128}
+                step={1}
+                value={textProps.strokeWidth}
+                onChange={handleStrokeWidthChange}
+                disabled={isDisabled}
+              />
+              <span>Linha:</span>
+              <div id="font-style-container" className={styles.radioGroup}>
+                {FONT_STYLE_OPTIONS.map((opt) => (
+                  <IconRadio
+                    key={opt.value}
+                    option={opt}
+                    name="font-style"
+                    checked={textProps.fontStyle === opt.value}
+                    onChange={handleFontStyleChange(opt.value)}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className={styles.row}>
+            <span>Alinh.:</span>
+            <div id="text-align-container" className={styles.radioGroup}>
+              {TEXT_ALIGN_OPTIONS.map((opt) => (
+                <IconRadio
+                  key={opt.value}
+                  option={opt}
+                  name="text-align"
+                  checked={textProps.textAlign === opt.value}
+                  onChange={handleTextAlignChange(opt.value)}
+                />
+              ))}
+            </div>
+            <span>Estilo:</span>
+            <div id="font-weight-container" className={styles.radioGroup}>
+              {FONT_WEIGHT_OPTIONS.map((opt) => (
+                <IconRadio
+                  key={opt.value}
+                  option={opt}
+                  name="font-weight"
+                  checked={textProps.fontWeight === opt.value}
+                  onChange={handleFontWeightChange(opt.value)}
+                />
+              ))}
+            </div>
+          </div>
+        </>
+      }
+    />
   );
 };
 

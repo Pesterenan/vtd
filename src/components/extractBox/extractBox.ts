@@ -154,6 +154,23 @@ export class ExtractBox {
     });
   }
 
+  private toCanvasCoords(clientX: number, clientY: number): Position {
+    const rect = this.canvas.getBoundingClientRect();
+    const scaleX = rect.width > 0 ? this.canvas.width / rect.width : 1;
+    const scaleY = rect.height > 0 ? this.canvas.height / rect.height : 1;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY,
+    };
+  }
+
+  private scaleOffset(evt: MouseEvent): Position {
+    const rect = this.canvas.getBoundingClientRect();
+    const scaleX = rect.width > 0 ? this.canvas.width / rect.width : 1;
+    const scaleY = rect.height > 0 ? this.canvas.height / rect.height : 1;
+    return { x: evt.offsetX * scaleX, y: evt.offsetY * scaleY };
+  }
+
   public onMouseDown(evt: MouseEvent): void {
     this.hoverHandle(evt);
     this.selectHandle();
@@ -161,11 +178,7 @@ export class ExtractBox {
     if (!this.selectedHandle) return;
 
     this.isDragging = true;
-    const canvasRect = this.canvas.getBoundingClientRect();
-    this.lastMousePosition = {
-      x: evt.clientX - canvasRect.left,
-      y: evt.clientY - canvasRect.top,
-    };
+    this.lastMousePosition = this.toCanvasCoords(evt.clientX, evt.clientY);
 
     const onMouseMove = (e: MouseEvent): void => this.onMouseMove(e);
     const onMouseUp = (): void => {
@@ -185,9 +198,10 @@ export class ExtractBox {
   private onMouseMove(evt: MouseEvent): void {
     if (!this.isDragging || !this.lastMousePosition) return;
 
-    const canvasRect = this.canvas.getBoundingClientRect();
-    const mouseX = evt.clientX - canvasRect.left;
-    const mouseY = evt.clientY - canvasRect.top;
+    const { x: mouseX, y: mouseY } = this.toCanvasCoords(
+      evt.clientX,
+      evt.clientY,
+    );
 
     const dX = mouseX - this.lastMousePosition.x;
     const dY = mouseY - this.lastMousePosition.y;
@@ -357,7 +371,7 @@ export class ExtractBox {
 
   public hoverHandle(evt: MouseEvent): void {
     if (this.handles) {
-      const { offsetX, offsetY } = evt;
+      const { x: offsetX, y: offsetY } = this.scaleOffset(evt);
       const hitHandle = (
         Object.keys(this.handles) as BoxHandleKeys[]
       ).find((key) => {

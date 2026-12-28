@@ -7,9 +7,23 @@ import type { EventBus } from "src/utils/eventBus";
 const PREVIEW_CANVAS_HEIGHT = 432;
 const PREVIEW_CANVAS_WIDTH = 768;
 
+const MIN_CELLS = 10;
+const MAX_CELLS = 60;
+const TARGET_PREVIEW_INTERVAL_SECONDS = 0.5;
+
+function adaptivePreviewGrid(durationSeconds: number): { cols: number; rows: number } {
+  const count = Math.max(MIN_CELLS, Math.min(Math.round(durationSeconds / TARGET_PREVIEW_INTERVAL_SECONDS), MAX_CELLS));
+  const cols = Math.max(MIN_CELLS, Math.min(Math.ceil(Math.sqrt(count)), MAX_CELLS));
+  const rows = Math.max(1, Math.ceil(count / cols));
+  return { cols, rows };
+}
+
 export class VFEManager {
-  onSpriteLoaded?: () => void;
   onFrameLoadingChange?: (loading: boolean) => void;
+  onSpriteError?: (message: string) => void;
+  onFrameError?: (message: string) => void;
+  private seekDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private seekRequestId = 0;
 
   private preview: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D };
   private extract: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D };
@@ -17,13 +31,23 @@ export class VFEManager {
   private videoMetadata: (IVideoMetadata & { videoRatio?: number }) | null = null;
   private extractBox: ExtractBox | null = null;
   private thumbnailSprite: HTMLImageElement | null = null;
-  private thumbnailSpriteCells: IThumbnailSpriteCell[] = [];
-  private currentThumbIndex = -1;
-  private rafId: number | null = null;
-  private eventBus: EventBus;
+  private format: 'image/png' | 'image/jpeg' = 'image/png';
+  private quality = 1.0;
   private scale: { x: number; y: number } = { x: 1, y: 1 };
   private unlistens: Array<() => void> = [];
-  private unsubscribeUpdate: (() => void) | null = null;
+  private unsubscribeUpdate?: () => void;
+  private thumbnailGrid = { cols: 10, rows: 10 };
+  private thumbnailSpriteCells: IThumbnailSpriteCell[] = [];
+  private currentThumbIndex = -1;
+  private eventBus: EventBus;
+
+  public setFormat(format: 'image/png' | 'image/jpeg'): void {
+    this.format = format;
+  }
+
+  public setQuality(quality: number): void {
+    this.quality = quality;
+  }
 
   constructor(canvas: HTMLCanvasElement, eventBus: EventBus) {
     this.eventBus = eventBus;
@@ -68,10 +92,6 @@ export class VFEManager {
     return { ...this.scale };
   }
 
-  getMetadata(): (IVideoMetadata & { videoRatio?: number }) | null {
-    return this.videoMetadata;
-  }
-
   async loadVideo(metadata: IVideoMetadata): Promise<void> {
     this.currentThumbIndex = -1;
     this.thumbnailSprite = null;
@@ -93,7 +113,11 @@ export class VFEManager {
     this.preview.canvas.width = canvasWidth;
     this.preview.canvas.height = canvasHeight;
     this.extractBox = new ExtractBox(this.preview.canvas, this.eventBus);
-    this.extractBox.setAspectRatio("16:9");
+
+    const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+    const g = gcd(width, height);
+
+    this.extractBox.setAspectRatio(`${width / g}:${height / g}`);
 
     this.offScreen.canvas.width = width;
     this.offScreen.canvas.height = height;
@@ -103,18 +127,6 @@ export class VFEManager {
       size: this.extractBox.getSize(),
     });
 
-    const format = metadata.format || "";
-    const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
-    const g = gcd(width, height);
-    const info = `${width}\u00D7${height} px | ${width / g}:${height / g} | ${metadata.frameRate} fps${format ? ` | ${format.toUpperCase()}` : ""}`;
-    this.eventBus.emit("vfe:metadata-loaded", {
-      info,
-      totalFrames: metadata.totalFrames ?? 0,
-      frameRate: metadata.frameRate,
-      filePath: metadata.filePath,
-    });
-
-    // Show first frame immediately before generating sprite
     this.onFrameLoadingChange?.(true);
     try {
       const response = await invoke("process_video_frame", {
@@ -124,54 +136,68 @@ export class VFEManager {
       if (response.success && response.data) {
         this.loadFrameImage(response.data);
       } else {
-        console.warn("process_video_frame(0) falhou:", response.message || "sem mensagem");
         this.onFrameLoadingChange?.(false);
+        this.onFrameError?.(response.message || "process_video_frame(0) falhou");
       }
     } catch (err) {
-      console.error("process_video_frame error:", err);
       this.onFrameLoadingChange?.(false);
+      this.onFrameError?.(err instanceof Error ? err.message : String(err));
     }
 
-    // Generate sprite in background (non-blocking)
+    const grid = adaptivePreviewGrid(metadata.duration);
     invoke("generate_thumbnail_sprite", {
       filePath: metadata.filePath,
       duration: metadata.duration,
+      cols: grid.cols,
+      rows: grid.rows,
     }).then((response) => {
-      const r = response as { success: boolean; data?: string; message?: string };
-      if (r.success && r.data) {
-        this.loadThumbnailSprite(r.data);
+      const r = response as { success: boolean; data?: { image?: string; cols?: number; rows?: number }; message?: string };
+      if (r.success && r.data && r.data.image) {
+        this.thumbnailGrid = {
+          cols: typeof r.data.cols === "number" ? Math.floor(r.data.cols) : grid.cols,
+          rows: typeof r.data.rows === "number" ? Math.floor(r.data.rows) : grid.rows,
+        };
+        this.loadThumbnailSprite(r.data.image);
       } else {
-        console.warn("thumbnail_sprite falhou:", r.message || "sem mensagem");
+        this.onSpriteError?.(r.message || "thumbnail_sprite falhou");
       }
     }).catch((err) => {
-      console.error("generate_thumbnail_sprite error:", err);
+      this.onSpriteError?.(err instanceof Error ? err.message : String(err));
     });
   }
 
   seekFrame(frameIndex: number): void {
     if (!this.videoMetadata) return;
     this.onFrameLoadingChange?.(true);
-    const timeInSeconds = Math.min(
-      frameIndex / this.videoMetadata.frameRate,
-      this.videoMetadata.duration,
-    );
-    invoke("process_video_frame", {
-      filePath: this.videoMetadata.filePath,
-      timeInSeconds,
-    })
-      .then((response) => {
-        const result = response as { success: boolean; data?: string; message?: string };
-        if (result.success && result.data) {
-          this.loadFrameImage(result.data);
-        } else {
-          console.warn("seekFrame falhou em", frameIndex, ":", result.message || "sem mensagem");
-          this.onFrameLoadingChange?.(false);
-        }
+    if (this.seekDebounceTimer) clearTimeout(this.seekDebounceTimer);
+    const requestId = ++this.seekRequestId;
+    this.seekDebounceTimer = setTimeout(() => {
+      const metadata = this.videoMetadata;
+      if (!metadata) return;
+      const timeInSeconds = Math.min(
+        frameIndex / metadata.frameRate,
+        metadata.duration,
+      );
+      invoke("process_video_frame", {
+        filePath: metadata.filePath,
+        timeInSeconds,
       })
-      .catch((err) => {
-        console.error(err);
-        this.onFrameLoadingChange?.(false);
-      });
+        .then((response) => {
+          if (requestId !== this.seekRequestId) return;
+          const result = response as { success: boolean; data?: string; message?: string };
+          if (result.success && result.data) {
+            this.loadFrameImage(result.data);
+          } else {
+            this.onFrameLoadingChange?.(false);
+            this.onFrameError?.(result.message || `seekFrame falhou no frame ${frameIndex}`);
+          }
+        })
+        .catch((err) => {
+          if (requestId !== this.seekRequestId) return;
+          this.onFrameLoadingChange?.(false);
+          this.onFrameError?.(err instanceof Error ? err.message : String(err));
+        });
+    }, 200);
   }
 
   scrubTo(ratio: number): void {
@@ -249,24 +275,31 @@ export class VFEManager {
 
     if (toClipboard) {
       this.extract.canvas.toBlob((blob) => {
-        if (blob) {
-          const item = new ClipboardItem({ "image/png": blob });
-          navigator.clipboard.write([item]);
+        if (!blob) {
+          this.onFrameError?.("Falha ao gerar imagem para a \u00E1rea de transfer\u00EAncia");
+          return;
+        }
+        const item = new ClipboardItem({ [`${this.format}`]: blob });
+        navigator.clipboard.write([item]).then(() => {
           this.eventBus.emit("alert:add", {
             message: "Frame do v\u00EDdeo copiado para a \u00E1rea de transfer\u00EAncia",
             title: "Copiado",
             type: "success",
           });
-        }
-      }, "image/png");
+        }).catch((err: unknown) => {
+          this.onFrameError?.(err instanceof Error ? err.message : String(err));
+        });
+      }, this.format, this.quality);
     } else {
-      const imageUrl = this.extract.canvas.toDataURL("image/png");
+      const imageUrl = this.extract.canvas.toDataURL(this.format, this.quality);
       this.eventBus.emit("alert:add", {
         message: "Quadro do v\u00EDdeo extra\u00EDdo para o Projeto",
         title: "Quadro Extra\u00EDdo",
         type: "success",
       });
-      invoke("send_frame_to_work_area", { imageUrl }).catch(console.error);
+      invoke("send_frame_to_work_area", { imageUrl }).catch((err: unknown) => {
+        this.onFrameError?.(err instanceof Error ? err.message : String(err));
+      });
     }
   }
 
@@ -274,7 +307,7 @@ export class VFEManager {
     invoke("cancel_vfe").catch(console.error);
     if (this.unsubscribeUpdate) {
       this.unsubscribeUpdate();
-      this.unsubscribeUpdate = null;
+      this.unsubscribeUpdate = undefined;
     }
     this.unlistens.forEach((fn) => fn());
     this.unlistens = [];
@@ -284,8 +317,8 @@ export class VFEManager {
     this.thumbnailSprite = new Image();
     this.thumbnailSprite.src = dataUrl;
     this.thumbnailSprite.onload = () => {
-      const cols = 10;
-      const rows = 10;
+      const cols = this.thumbnailGrid.cols;
+      const rows = this.thumbnailGrid.rows;
       if (this.thumbnailSprite) {
         const sw = this.thumbnailSprite.width / cols;
         const sh = this.thumbnailSprite.height / rows;
@@ -307,19 +340,12 @@ export class VFEManager {
   }
 
   private loadFrameImage(dataUrl: string): void {
-    console.log("loadFrameImage chamado, dataUrl length:", dataUrl.length);
     if (!this.offScreen || !this.preview || !this.videoMetadata) {
-      console.warn("loadFrameImage: dependencias faltando", {
-        offScreen: !!this.offScreen,
-        preview: !!this.preview,
-        videoMetadata: !!this.videoMetadata
-      });
       this.onFrameLoadingChange?.(false);
       return;
     }
     const img = new Image();
     img.onload = () => {
-      console.log("loadFrameImage: imagem carregada, desenhando...");
       this.onFrameLoadingChange?.(false);
       if (this.offScreen) {
         try {
@@ -329,16 +355,15 @@ export class VFEManager {
             this.offScreen.canvas.width,
             this.offScreen.canvas.height,
           );
-          console.log("loadFrameImage: drawImage OK, chamando update()");
           this.update();
         } catch (e) {
-          console.error("loadFrameImage: erro no drawImage:", e);
+          this.onFrameError?.(e instanceof Error ? e.message : String(e));
         }
       }
     };
-    img.onerror = (err) => {
-      console.error("loadFrameImage: erro ao carregar imagem:", err, "url:", dataUrl.substring(0, 100));
+    img.onerror = () => {
       this.onFrameLoadingChange?.(false);
+      this.onFrameError?.("Falha ao carregar o quadro decodificado");
     };
     img.src = dataUrl;
   }

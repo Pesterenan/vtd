@@ -1,4 +1,5 @@
 import styles from "./SideMenu.module.css";
+import Layout from "../Layout/Layout";
 
 interface SideMenuProps {
   children: React.ReactNode;
@@ -6,9 +7,15 @@ interface SideMenuProps {
 
 const SideMenu = ({ children }: SideMenuProps) => {
   return (
-    <menu className={styles.sideMenu}>
-      {children}
-    </menu>
+    <div className={styles.sideColumn}>
+      <Layout
+        body={
+          <div className={styles.sideMenu}>
+            {children}
+          </div>
+        }
+      />
+    </div>
   );
 }
 

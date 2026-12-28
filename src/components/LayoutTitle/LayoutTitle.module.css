@@ -1,0 +1,36 @@
+.header {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.headerElevated {
+  background-color: var(--secondary-400);
+  --header-border: calc(var(--border-radius-medium) - var(--border-radius-small));
+  border-radius: var(--header-border) var(--header-border) 0 0;
+}
+
+.headerTitle {
+  align-items: center;
+  flex: 1 1 auto;
+  padding-inline: 0.25rem;
+  padding-top: 0.15rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.headerTitleText {
+  border: none;
+  margin: 0px;
+}
+
+.headerIcon {
+  background: linear-gradient(to bottom right, var(--accent-500) 40%, var(--accent-700));
+  flex: 0 0 auto;
+  height: 1rem;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: cover;
+  width: 1rem;
+}

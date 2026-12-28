@@ -1,14 +1,5 @@
 /**
  * @vitest-environment jsdom
- *
- * RED tests for tasks 4 and 5 of `.plans/main/DEVELOPMENT_PLAN.md`:
- * `ImageElement.getCropRegion()`, the readiness guard of
- * `getCroppedImageDataUrl()` and the `onerror` branch of `loadImage()`.
- *
- * jsdom does not rasterize canvas: the 2D context comes from the shared mock
- * installed by `vitest.setup.ts` (the very same instance returned by
- * `getContext("2d")`), and `toDataURL` is stubbed here. `Image` is stubbed
- * because jsdom never loads images — without it `loadImage` never resolves.
  */
 import type { Mock } from "vitest";
 import type { Position, Size } from "src/components/types";

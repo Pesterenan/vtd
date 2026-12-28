@@ -1,7 +1,7 @@
 import type { ISelectOption } from "./components/types";
 
 export const TOOL_MENU_WIDTH = 40;
-export const SIDE_MENU_WIDTH = 330;
+export const SIDE_MENU_WIDTH = 360;
 
 export const OPTION_SEPARATOR_VALUE = 'OPTION_SEPARATOR_VALUE';
 

@@ -7,6 +7,8 @@ import GradientBar from "./components/GradientBar";
 import ColorPicker from "../ColorPicker/ColorPicker";
 import SliderControl from "../SliderControl/SliderControl";
 import SelectInput from "../SelectInput/SelectInput";
+import Layout from "../Layout/Layout";
+import LayoutTitle from "../LayoutTitle/LayoutTitle";
 import useElementMenu from "src/hooks/useElementMenu";
 import { parseHex, toHex } from "src/utils/color";
 
@@ -229,68 +231,73 @@ const GradientMenu = () => {
   const isDisabled = disabled || !selected;
 
   return (
-    <section className={styles.section}>
-      <h5>Gradiente:</h5>
+    <Layout
+      variant="modal"
+      header={<LayoutTitle title="Gradiente:" background="elevated" />}
+      body={
+        <>
 
-      <GradientBar
-        colorStops={state.colorStops}
-        activeIndex={state.activeStopIndex}
-        format={state.gradientFormat}
-        onAddStop={handleAddStop}
-        onSelectStop={handleSelectStop}
-        onDeleteStop={handleDeleteStop}
-        onDragStop={handleDragStop}
-      />
+        <GradientBar
+          colorStops={state.colorStops}
+          activeIndex={state.activeStopIndex}
+          format={state.gradientFormat}
+          onAddStop={handleAddStop}
+          onSelectStop={handleSelectStop}
+          onDeleteStop={handleDeleteStop}
+          onDragStop={handleDragStop}
+        />
 
-      {activeStop && (
-        <div className={styles.controlsGroup}>
-          <div className={styles.row}>
-            <ColorPicker
-              id="inp_portion_color"
-              label="Cor"
-              value={activeStop.color}
-              onChange={handleColorChange}
-              disabled={isDisabled}
-            />
-            <SliderControl
-              id="inp_portion_alpha"
-              label="Alpha"
-              min={0}
-              max={1}
-              step={0.01}
-              value={activeStop.alpha}
-              onChange={handleAlphaChange}
-              disabled={isDisabled}
-            />
+        {activeStop && (
+          <div className={styles.controlsGroup}>
+            <div className={styles.row}>
+              <ColorPicker
+                id="inp_portion_color"
+                label="Cor"
+                value={activeStop.color}
+                onChange={handleColorChange}
+                disabled={isDisabled}
+              />
+              <SliderControl
+                id="inp_portion_alpha"
+                label="Alpha"
+                min={0}
+                max={1}
+                step={0.01}
+                value={activeStop.alpha}
+                onChange={handleAlphaChange}
+                disabled={isDisabled}
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <div className={styles.row}>
-        <SelectInput
-          id={"gradient-format-select"}
-          label={"Formato"}
-          options={[
-            { value: "conic", label: "Cônico" },
-            { value: "linear", label: "Linear" },
-            { value: "radial", label: "Radial" },
-          ]}
-          value={state.gradientFormat}
-          onChange={handleFormatChange}
-          disabled={isDisabled}
-        />
-        <SliderControl
-          id="inp_portion_position"
-          label="Posição"
-          disabled={isDisabled || isFirstStop || isLastStop}
-          min={0}
-          max={1}
-          step={0.01}
-          value={activeStop?.portion ?? 0}
-          onChange={handlePortionChange}
-        />
-      </div>
-    </section>
+        <div className={styles.row}>
+          <SelectInput
+            id={"gradient-format-select"}
+            label={"Formato"}
+            options={[
+              { value: "conic", label: "Cônico" },
+              { value: "linear", label: "Linear" },
+              { value: "radial", label: "Radial" },
+            ]}
+            value={state.gradientFormat}
+            onChange={handleFormatChange}
+            disabled={isDisabled}
+          />
+          <SliderControl
+            id="inp_portion_position"
+            label="Posição"
+            disabled={isDisabled || isFirstStop || isLastStop}
+            min={0}
+            max={1}
+            step={0.01}
+            value={activeStop?.portion ?? 0}
+            onChange={handlePortionChange}
+          />
+        </div>
+        </>
+      }
+    />
   );
 };
 

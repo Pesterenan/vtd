@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import SliderControl from "../SliderControl/SliderControl";
+import Layout from "../Layout/Layout";
+import LayoutTitle from "../LayoutTitle/LayoutTitle";
 import { useEventBus } from "src/hooks/useEventBus";
 import type { EventBusMap } from "src/utils/eventBus";
 import type { CroppingBox } from "src/utils/croppingBox";
@@ -94,26 +96,31 @@ const TransformMenu = () => {
   };
 
   return (
-    <section className={styles.section}>
-      <h5>Transformações:</h5>
-      <div className={styles.grid}>
-        <SliderControl id="x-pos" label="X" min={-9999} max={9999} step={1} value={props.x} onChange={handleChange("x")} disabled={!selected} />
-        <SliderControl id="width" label="Largura" min={-9999} max={9999} step={1} value={props.width} onChange={handleChange("width")} disabled={!selected} />
-        <SliderControl id="y-pos" label="Y" min={-9999} max={9999} step={1} value={props.y} onChange={handleChange("y")} disabled={!selected} />
-        <SliderControl id="height" label="Altura" min={-9999} max={9999} step={1} value={props.height} onChange={handleChange("height")} disabled={!selected} />
-        <SliderControl id="rotation" label="Rotação" min={-360} max={360} step={0.1} value={props.rotation} onChange={handleChange("rotation")} disabled={!selected} />
-        <SliderControl id="opacity" label="Opacidade" min={0} max={1} step={0.01} value={props.opacity} onChange={handleChange("opacity")} disabled={!selected} />
-      </div>
-      <details open className={styles.cropAccordion} data-disabled={!hasCropping || undefined}>
-        <summary>Recorte</summary>
-        <div className={styles.cropGrid}>
-          <SliderControl id="crop-top" label="Cima" min={0} max={unscaledSize.height} step={1} value={cropProps.top} onChange={handleCropChange("top")} disabled={!hasCropping} />
-          <SliderControl id="crop-bottom" label="Baixo" min={0} max={unscaledSize.height} step={1} value={cropProps.bottom} onChange={handleCropChange("bottom")} disabled={!hasCropping} />
-          <SliderControl id="crop-left" label="Esquerda" min={0} max={unscaledSize.width} step={1} value={cropProps.left} onChange={handleCropChange("left")} disabled={!hasCropping} />
-          <SliderControl id="crop-right" label="Direita" min={0} max={unscaledSize.width} step={1} value={cropProps.right} onChange={handleCropChange("right")} disabled={!hasCropping} />
-        </div>
-      </details>
-    </section>
+    <Layout
+      variant="modal"
+      header={<LayoutTitle title="Transformações:" background="elevated" />}
+      body={
+        <>
+          <div className={styles.grid}>
+            <SliderControl id="x-pos" label="X" min={-9999} max={9999} step={1} value={props.x} onChange={handleChange("x")} disabled={!selected} />
+            <SliderControl id="width" label="Largura" min={-9999} max={9999} step={1} value={props.width} onChange={handleChange("width")} disabled={!selected} />
+            <SliderControl id="y-pos" label="Y" min={-9999} max={9999} step={1} value={props.y} onChange={handleChange("y")} disabled={!selected} />
+            <SliderControl id="height" label="Altura" min={-9999} max={9999} step={1} value={props.height} onChange={handleChange("height")} disabled={!selected} />
+            <SliderControl id="rotation" label="Rotação" min={-360} max={360} step={0.1} value={props.rotation} onChange={handleChange("rotation")} disabled={!selected} />
+            <SliderControl id="opacity" label="Opacidade" min={0} max={1} step={0.01} value={props.opacity} onChange={handleChange("opacity")} disabled={!selected} />
+          </div>
+          <details open className={styles.cropAccordion} data-disabled={!hasCropping || undefined}>
+            <summary>Recorte</summary>
+            <div className={styles.cropGrid}>
+              <SliderControl id="crop-top" label="Cima" min={0} max={unscaledSize.height} step={1} value={cropProps.top} onChange={handleCropChange("top")} disabled={!hasCropping} />
+              <SliderControl id="crop-bottom" label="Baixo" min={0} max={unscaledSize.height} step={1} value={cropProps.bottom} onChange={handleCropChange("bottom")} disabled={!hasCropping} />
+              <SliderControl id="crop-left" label="Esquerda" min={0} max={unscaledSize.width} step={1} value={cropProps.left} onChange={handleCropChange("left")} disabled={!hasCropping} />
+              <SliderControl id="crop-right" label="Direita" min={0} max={unscaledSize.width} step={1} value={cropProps.right} onChange={handleCropChange("right")} disabled={!hasCropping} />
+            </div>
+          </details>
+        </>
+      }
+    />
   );
 }
 

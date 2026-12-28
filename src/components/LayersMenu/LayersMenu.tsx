@@ -11,6 +11,8 @@ import type {
 } from "src/utils/eventBus";
 import { ImageElement } from "../elements/imageElement";
 import styles from "./LayersMenu.module.css";
+import Layout from "../Layout/Layout";
+import LayoutTitle from "../LayoutTitle/LayoutTitle";
 
 import GroupIcon from "src/assets/icons/group.svg";
 import TrashIcon from "src/assets/icons/trash.svg";
@@ -428,134 +430,141 @@ const LayersMenu = () => {
   };
 
   return (
-    <section className={styles.section}>
-      <h5>Camadas:</h5>
-      <ul
-        id="ul_layers-list"
-        aria-disabled={disabled || undefined}
-        className={styles.layerList}
-        onDragOver={handleDragOver}
-        onDrop={handleDropOnList}
-      >
-        {layers.map((layer) => {
-          return renderLayer(layer, {
-            getDragStart,
-            onDragOver: handleDragOver,
-            onDrop: handleOnDrop,
-            onDragEnd: endDrag,
-            getLayerClick: handleLayerClick,
-            collapsedIds,
-            getToggleCollapse: handleToggleCollapse,
-            getItemDragOver: handleItemDragOver,
-            getItemDragLeave: handleItemDragLeave,
-            getContextMenu: handleContextMenu,
-            hoverTarget,
-            selectedIds,
-            draggingId,
-          });
-        })}
-      </ul>
-      <div className={styles.buttons}>
-        <button
-          id="btn_add-group"
-          className={styles.iconBtn}
-          title="Adicionar Grupo"
-          onClick={handleAddNewGroup}
-        >
-          <span
-            className={styles.iconBtnIcon}
-            style={
-              { "--icon-url": `url("${GroupIcon}")` } as React.CSSProperties
-            }
-          />
-        </button>
-        <button
-          id="btn_delete-layer"
-          className={styles.iconBtn}
-          title="Deletar Camada"
-          onClick={handleDeleteLayer}
-        >
-          <span
-            className={styles.iconBtnIcon}
-            style={
-              { "--icon-url": `url("${TrashIcon}")` } as React.CSSProperties
-            }
-          />
-        </button>
-      </div>
-      {contextMenu && (
-        <div
-          ref={contextMenuRef}
-          className={styles.contextMenu}
-          style={{ top: contextMenu.y, left: contextMenu.x }}
-        >
-          <button
-            className={styles.contextMenuItem}
-            onClick={() => {
-              emit("dialog:elementFilters:open", {
-                layerId: contextMenu.layer.id,
-              });
-              closeContextMenu();
-            }}
+    <Layout
+      variant="modal"
+      header={<LayoutTitle title="Camadas:" background="elevated" />}
+      body={
+        <>
+          <ul
+            id="ul_layers-list"
+            aria-disabled={disabled || undefined}
+            className={styles.layerList}
+            onDragOver={handleDragOver}
+            onDrop={handleDropOnList}
           >
-            Editar Filtros do Elemento
-          </button>
-          <div className={styles.contextSeparator} />
-          <button
-            className={styles.contextMenuItem}
-            onClick={() => {
-              emit("layer:export", {
-                layerId: contextMenu.layer.id,
-                transparent: true,
+            {layers.map((layer) => {
+              return renderLayer(layer, {
+                getDragStart,
+                onDragOver: handleDragOver,
+                onDrop: handleOnDrop,
+                onDragEnd: endDrag,
+                getLayerClick: handleLayerClick,
+                collapsedIds,
+                getToggleCollapse: handleToggleCollapse,
+                getItemDragOver: handleItemDragOver,
+                getItemDragLeave: handleItemDragLeave,
+                getContextMenu: handleContextMenu,
+                hoverTarget,
+                selectedIds,
+                draggingId,
               });
-              closeContextMenu();
-            }}
-          >
-            Exportar Camada (fundo transparente)
-          </button>
-          <button
-            className={styles.contextMenuItem}
-            onClick={() => {
-              emit("layer:export", {
-                layerId: contextMenu.layer.id,
-                transparent: false,
-              });
-              closeContextMenu();
-            }}
-          >
-            Exportar Camada (com canvas)
-          </button>
-          {contextMenu.canCrop && (
-            <>
-              <div className={styles.contextSeparator} />
+            })}
+          </ul>
+          {contextMenu && (
+            <div
+              ref={contextMenuRef}
+              className={styles.contextMenu}
+              style={{ top: contextMenu.y, left: contextMenu.x }}
+            >
               <button
                 className={styles.contextMenuItem}
                 onClick={() => {
-                  emit("dialog:applyCrop:open", {
+                  emit("dialog:elementFilters:open", {
                     layerId: contextMenu.layer.id,
                   });
                   closeContextMenu();
                 }}
               >
-                Aplicar Recorte
+                Editar Filtros do Elemento
               </button>
-            </>
+              <div className={styles.contextSeparator} />
+              <button
+                className={styles.contextMenuItem}
+                onClick={() => {
+                  emit("layer:export", {
+                    layerId: contextMenu.layer.id,
+                    transparent: true,
+                  });
+                  closeContextMenu();
+                }}
+              >
+                Exportar Camada (fundo transparente)
+              </button>
+              <button
+                className={styles.contextMenuItem}
+                onClick={() => {
+                  emit("layer:export", {
+                    layerId: contextMenu.layer.id,
+                    transparent: false,
+                  });
+                  closeContextMenu();
+                }}
+              >
+                Exportar Camada (com canvas)
+              </button>
+              {contextMenu.canCrop && (
+                <>
+                  <div className={styles.contextSeparator} />
+                  <button
+                    className={styles.contextMenuItem}
+                    onClick={() => {
+                      emit("dialog:applyCrop:open", {
+                        layerId: contextMenu.layer.id,
+                      });
+                      closeContextMenu();
+                    }}
+                  >
+                    Aplicar Recorte
+                  </button>
+                </>
+              )}
+              <div className={styles.contextSeparator} />
+              <button
+                className={styles.contextMenuItem}
+                onClick={() => {
+                  emit("workarea:deleteElement", {
+                    elementId: contextMenu.layer.id,
+                  });
+                  closeContextMenu();
+                }}
+              >
+                Apagar Elemento
+              </button>
+            </div>
           )}
-          <div className={styles.contextSeparator} />
+        </>
+      }
+      footer={
+        <div className={styles.buttons}>
           <button
-            className={styles.contextMenuItem}
-            onClick={() => {
-              emit("workarea:deleteElement", {
-                elementId: contextMenu.layer.id,
-              });
-              closeContextMenu();
-            }}
+            id="btn_add-group"
+            className={styles.iconBtn}
+            title="Adicionar Grupo"
+            onClick={handleAddNewGroup}
           >
-            Apagar Elemento
+            <span
+              className={styles.iconBtnIcon}
+              style={
+                { "--icon-url": `url("${GroupIcon}")` } as React.CSSProperties
+              }
+            />
+          </button>
+          <button
+            id="btn_delete-layer"
+            className={styles.iconBtn}
+            title="Deletar Camada"
+            onClick={handleDeleteLayer}
+          >
+            <span
+              className={styles.iconBtnIcon}
+              style={
+                { "--icon-url": `url("${TrashIcon}")` } as React.CSSProperties
+              }
+            />
           </button>
         </div>
-      )}
-    </section>
+      }
+    />
   );
 };
 

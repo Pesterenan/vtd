@@ -1,12 +1,13 @@
 {
     "name": "vtd",
     "type": "module",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "description": "Editor de miniaturas de videos.",
     "productName": "vtd",
     "scripts": {
         "build": "tsc && vite build",
         "dev": "vite",
+        "dev:vfe": "vite --port 5174 --open /modals/videoFrameExtractor/video-frame-extractor.html",
         "lint": "eslint --fix --ext .ts,.tsx .",
         "tauri": "tauri",
         "tauri:build": "tauri build",

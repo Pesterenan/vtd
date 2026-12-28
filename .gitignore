@@ -101,3 +101,4 @@ GEMINI.MD
 
 # Planning handoff artifacts (specs, plans, TDD reports)
 .plans/
+.handoff/

@@ -16,11 +16,13 @@ interface SliderControlProps {
   suffix?: string;
   /** Layout estreito, para barras de ferramentas pequenas. */
   compact?: boolean;
+  /** Oculta a caixa numérica, mantendo apenas slider (e label, se houver). */
+  hideInput?: boolean;
 }
 
 const SliderControl = ({
   id, label, min, max, step, value, onChange, includeSlider, disabled,
-  suffix, compact,
+  suffix, compact, hideInput,
 }: SliderControlProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
@@ -83,15 +85,17 @@ const SliderControl = ({
     <div
       className={`${styles.container}${compact ? ` ${styles.containerCompact}` : ""}`}
     >
-      <label
-        id={`${id}-label`}
-        htmlFor={`${id}-input`}
-        className={`${styles.label}${compact ? ` ${styles.labelCompact}` : ""}`}
-        onMouseDown={disabled ? undefined : dragHandlers}
-        style={{ cursor: disabled ? "default" : undefined }}
-      >
-        {compact ? label : `${label}:`}
-      </label>
+      {label !== "" && (
+        <label
+          id={`${id}-label`}
+          htmlFor={hideInput ? undefined : `${id}-input`}
+          className={`${styles.label}${compact ? ` ${styles.labelCompact}` : ""}`}
+          onMouseDown={disabled ? undefined : dragHandlers}
+          style={{ cursor: disabled ? "default" : undefined }}
+        >
+          {compact ? label : `${label}:`}
+        </label>
+      )}
       {includeSlider && (
         <input
           id={`${id}-slider`}
@@ -105,27 +109,29 @@ const SliderControl = ({
           disabled={disabled}
         />
       )}
-      <div className={styles.inputWrap}>
-        <input
-          id={`${id}-input`}
-          type="number"
-          min={min}
-          max={max}
-          step={step}
-          value={draft ?? value}
-          onChange={handleInputChange}
-          onBlur={commitDraft}
-          onKeyDown={handleKeyDown}
-          onPaste={handlePaste}
-          disabled={disabled}
-          className={`${styles.numberInput}${compact ? ` ${styles.numberInputCompact}` : ""}${suffix ? ` ${styles.numberInputWithSuffix}` : ""}`}
-        />
-        {suffix && (
-          <span className={styles.suffix} aria-hidden="true">
-            {suffix}
-          </span>
-        )}
-      </div>
+      {!hideInput && (
+        <div className={styles.inputWrap}>
+          <input
+            id={`${id}-input`}
+            type="number"
+            min={min}
+            max={max}
+            step={step}
+            value={draft ?? value}
+            onChange={handleInputChange}
+            onBlur={commitDraft}
+            onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
+            disabled={disabled}
+            className={`${styles.numberInput}${compact ? ` ${styles.numberInputCompact}` : ""}${suffix ? ` ${styles.numberInputWithSuffix}` : ""}`}
+          />
+          {suffix && (
+            <span className={styles.suffix} aria-hidden="true">
+              {suffix}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 };

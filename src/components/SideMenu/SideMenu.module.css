@@ -1,13 +1,15 @@
-.sideMenu {
-  background-color: var(--background-50);
+.sideColumn {
   border-left: 1px solid var(--background-700);
+  flex: 0 0 auto;
+  overflow-y: auto;
+  scrollbar-gutter: auto;
+  scrollbar-width: thin;
+  margin: 0px;
+  width: 350px;
+}
+
+.sideMenu {
   display: flex;
   flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: center;
-  padding: 0.5rem;
-  width: 330px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  transition: var(--background-transition);
+  gap: 0.5rem;
 }
