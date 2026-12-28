@@ -14,14 +14,15 @@
 .headerTitle {
   align-items: center;
   flex: 1 1 auto;
-  padding: 0.25rem;
+  padding-inline: 0.25rem;
+  padding-top: 0.15rem;
   display: flex;
   gap: 0.5rem;
 }
 
 .headerTitleText {
   border: none;
-  margin: 0;
+  margin: 0px;
 }
 
 .headerIcon {

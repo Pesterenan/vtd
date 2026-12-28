@@ -35,7 +35,8 @@
   overflow-y: auto;
   margin-inline: 0.25rem;
   padding-block: 0.25rem;
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
+  scrollbar-width: thin;
 }
 
 .header {

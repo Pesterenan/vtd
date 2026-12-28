@@ -1,8 +1,11 @@
 .sideColumn {
+  border-left: 1px solid var(--background-700);
   flex: 0 0 auto;
   overflow-y: auto;
-  scrollbar-gutter: stable;
-  width: 355px;
+  scrollbar-gutter: auto;
+  scrollbar-width: thin;
+  margin: 0px;
+  width: 350px;
 }
 
 .sideMenu {
