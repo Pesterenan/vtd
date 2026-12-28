@@ -5,6 +5,20 @@ Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [0.5.0] - 2026-12-27
+
+### Modificado
+
+- **Shell de Layout** (`header`, `body` e `footer`) introduzido e adotado como
+  base visual dos menus: transform, layers, text, path, gradient e side menu
+  passaram a ser renderizados com ele.
+- **Alertas reestilizados**: o container foi reposicionado para o canto
+  inferior esquerdo, cada alerta agora é um card com barra de acento colorida
+  por tipo (sucesso/erro) e tipografia dedicada de título e mensagem.
+- Coluna do side menu alargada de 330 px para 360 px.
+- Regras globais de estilo mortas foram removidas e movidas para os CSS
+  modules dos componentes correspondentes.
+
 ## [0.4.1] - 2026-11-26
 
 ### Corrigido
